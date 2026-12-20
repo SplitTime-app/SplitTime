@@ -1,0 +1,33 @@
+/* Pannello del timer manuale (console e telecomando). */
+.man { padding: 4px 12px 12px; }
+:is(.man, .man-seg) button, .man input { font: inherit; color: inherit; border: 0; }
+:is(.man, .man-seg) button { cursor: pointer; text-align: center; touch-action: manipulation; }
+.man-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 16px; background: var(--fill); }
+.man-seg::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 13px; background: var(--thumb); box-shadow: 0 1px 4px rgba(0, 0, 0, .13); transition: transform .45s var(--spring); }
+.man-seg.up::before { transform: translateX(100%); }
+.man-seg button { position: relative; height: 40px; padding: 0 4px; background: none; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: color .2s; }
+.man-seg button.on { color: var(--text); }
+/* i minuti si ripiegano quando il tempo va in avanti */
+.man-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s var(--ease), opacity .3s, visibility 0s; }
+.man-fold > div { min-height: 0; overflow: hidden; }
+.man.up .man-fold { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, .45s; }
+.man-up { display: none; margin: 22px 12px 14px; color: var(--muted); font-size: 15px; text-align: center; text-wrap: balance; } .man.up .man-up { display: block; animation: compare .4s .15s backwards; }
+/* durate pronte: grandi, si toccano senza mirare */
+.man-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0 10px; }
+.man-quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: clamp(46px, 11vh, 92px); padding: 0; border-radius: 20px; background: var(--fill); font-variant-numeric: tabular-nums; transition: background-color .25s, color .25s, transform .35s var(--spring); }
+.man-quick b { font-size: 27px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; } .man-quick small { font-size: 13px; line-height: 1.2; color: var(--muted); transition: color .25s; }
+.man-quick button:hover { background: var(--fill-2); } .man-quick button:active { transform: scale(.93); }
+.man-quick button.on { background: var(--accent); color: #fff; } .man-quick button.on small { color: rgba(255, 255, 255, .85); }
+@media (max-height: 640px) { .man-quick { gap: 8px; } .man-quick button { border-radius: 15px; } .man-quick small { display: none; } .man-quick b { font-size: 20px; } }
+/* altra durata: numero grande, si scrive o si cambia con meno e più */
+.man-other { padding: 16px; border-radius: 24px; background: var(--fill); text-align: center; }
+.man-other > span { display: block; color: var(--muted); font-size: 15px; font-weight: 600; }
+.man-step { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.man-step button { flex: none; width: 56px; height: 56px; padding: 15px; border-radius: 50%; background: var(--thumb); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); transition: transform .35s var(--spring), color .2s; }
+.man-step button:hover { color: var(--accent-text); } .man-step button:active { transform: scale(.88); } .man-step svg { stroke-width: 4; }
+.man-step label { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: text; }
+.man-step small { color: var(--muted); font-size: 14px; line-height: 1.2; }
+.man .man-num { width: 2em; height: 60px; padding: 0; background: none; text-align: center; font-size: 58px; line-height: 1; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; outline: none; }
+.man .man-num:focus { color: var(--accent-text); } .man .man-num::selection { background: transparent; color: var(--accent-text); }
+@media (max-height: 640px) { .man-other { padding: 8px 12px; border-radius: 18px; } .man .man-num { height: 44px; font-size: 36px; } .man-step { margin-top: 0; } .man-step button { width: 44px; height: 44px; padding: 11px; } }
+.dg { display: inline-block; }

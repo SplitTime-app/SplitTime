@@ -1,0 +1,1 @@
+{"name": "Telecomando", "short_name": "Telecomando", "start_url": "/tel", "display": "standalone", "background_color": "#f4f4f6", "theme_color": "#292D36", "icons": [{"src": "/logo-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "/logo-512.png", "sizes": "512x512", "type": "image/png"}]}

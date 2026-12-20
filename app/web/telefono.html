@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Telecomando">
+<title>Telecomando · Split Time</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo-180.png">
+<link rel="manifest" href="/telecomando.webmanifest">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/manuale.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-size: 17px; line-height: 1.35; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; touch-action: manipulation; }
+  button:disabled { opacity: .3; }
+  #app { --rc: #c9c9cf; --c: transparent; --tint: 0%; position: fixed; inset: 0; display: flex; flex-direction: column; container: app / size; transition: background-color .8s;
+    background-color: color-mix(in srgb, var(--c) var(--tint), var(--bg));
+    padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
+  #app[data-c="green"] { --c: var(--ok); --tint: 10%; --rc: var(--ok); } #app[data-c="yellow"] { --c: var(--warn); --tint: 20%; --rc: var(--warn); } #app[data-c="blue"] { --c: var(--counsel); --tint: 12%; --rc: var(--counsel); }
+  #app[data-c="red"] { --c: var(--over); --rc: var(--over); animation: allarme 1.2s linear infinite; }
+  @keyframes allarme { 0%, 52%, 100% { background-color: color-mix(in srgb, var(--over) 38%, var(--bg)); } 62%, 90% { background-color: color-mix(in srgb, var(--over) 10%, var(--bg)); } }
+  [hidden] { display: none !important; }
+
+  #top { display: flex; align-items: center; justify-content: space-between; min-height: 30px; font-size: 15px; color: var(--muted); }
+  #conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--ok); }
+  #conn.off::before { background: #ffb340; }
+  .lost { position: fixed !important; bottom: calc(var(--peek, 84px) + 106px + env(safe-area-inset-bottom)); } #cmds { transition: opacity .4s; } .away #cmds { opacity: .4; }
+
+  .song-tag:empty { display: none; } .song-tag { position: absolute; left: 50%; translate: -50%; bottom: calc(50% + var(--d) * .65 / var(--n, 5) + var(--d) * .05); z-index: 1; white-space: nowrap; }
+  .ring > svg { transition: opacity .6s; } #app.song .ring > svg { opacity: 0; }
+  .song-tag span { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 10px; border-radius: 16px; background: var(--fill); color: var(--muted); font-weight: 600; font-size: 15px; } .song-tag svg { width: 18px; height: 18px; }
+  /* tempo: lo stesso anello della console */
+  .now { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .head { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; margin-top: 8px; font-size: 22px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+  .head .tile { width: 42px; height: 42px; }
+  .dial { flex: 1; align-self: stretch; min-height: 0; display: grid; place-items: center; container: dial / size; }
+  .ring { --d: min(90cqw, 92cqh, 460px); position: relative; width: var(--d); height: var(--d); display: grid; place-content: center; }
+  .ring > svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; }
+  .track { stroke: color-mix(in srgb, var(--rc) 22%, var(--fill)); transition: stroke .8s; }
+  .arc { stroke: var(--rc); stroke-linecap: round; transition: stroke .8s, stroke-dasharray .5s var(--ease), opacity .3s; }
+  .time { position: relative; font-weight: 600; line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: calc(var(--d) * 1.3 / var(--n, 5)); }
+  .solo-song { display: block; width: calc(var(--d) * .42); height: calc(var(--d) * .42); }
+  #idle .time { font-size: 32cqw; font-size: min(32cqw, 30cqh); }
+  #app[data-c="red"] .time { color: var(--red-text); }
+  .info { position: absolute; left: 50%; translate: -50%; white-space: nowrap; top: calc(50% + var(--d) * .65 / var(--n, 5) + var(--d) * .045); font-size: 15px; color: var(--muted); min-height: 1.35em; }
+
+  /* tre tasti in riga */
+  .bar { flex: none; display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 14px; padding: 16px 0 18px; }
+  .side { width: 64px; height: 64px; padding: 20px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, transparent); transition: transform .25s var(--spring); }
+  .side svg { stroke-width: 4; }
+  .go { height: 68px; border-radius: 34px; background: var(--accent); color: #fff; font-size: 20px; font-weight: 700; letter-spacing: -.01em; transition: background-color .3s, color .3s, transform .25s var(--spring); }
+  #app.ready { --rc: var(--accent); } #app.ready .track { stroke: var(--fill); } #app.still { animation: none; }
+  .bar.solo { grid-template-columns: 1fr; } .bar.solo .side { display: none; }
+  .bar.duo { grid-template-columns: 3fr 2fr; } .bar.duo #prev { order: 2; display: block; width: 100%; height: 68px; padding: 0; border-radius: 34px; font-weight: 700; font-size: 18px; animation: su .4s var(--ease); }
+  .bar.duo #prev.then { background: var(--accent); color: #fff; }
+  .go.stop { background: var(--text); color: var(--bg); }
+  .go.skip { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+  .side { transition: transform .25s var(--spring), opacity .3s; } .side.gone { opacity: 0; pointer-events: none; visibility: hidden; }
+  .go:active:not(:disabled), .side:active:not(:disabled) { transform: scale(.95); }
+
+  /* programma: si tira su dal basso */
+  #app.live { padding-bottom: calc(var(--peek) + env(safe-area-inset-bottom)); }
+  :root { --peek: 80px; }
+  #dim { position: fixed; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; transition: opacity .4s; }
+  #dim.on { opacity: .42; pointer-events: auto; }
+  #sheet { --shut: calc(100% - var(--peek) - env(safe-area-inset-bottom)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; height: 88%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: 0 -1px 0 var(--line), 0 -8px 30px rgba(0, 0, 0, .1); transform: translateY(var(--shut)); transition: transform .45s var(--ease); will-change: transform; }
+  #sheet.open { transform: none; } #sheet.drag { transition: none; }
+  #grab { position: relative; flex: none; height: var(--peek); padding: 14px 18px 0; display: block; width: 100%; text-align: left; touch-action: none; cursor: grab; }
+  #grab::before { content: ''; position: absolute; left: 50%; top: 8px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--faint); opacity: .7; }
+  #grab > span { position: absolute; left: 18px; right: 18px; top: 20px; height: 50px; display: flex; align-items: center; gap: 12px; transition: opacity .25s; }
+  #grab .tile { width: 36px; height: 36px; }
+  #grab .t { flex: 1; min-width: 0; } #grab .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 1.25; } #grab small { display: block; font-size: 13px; color: var(--muted); }
+  #grab .up { width: 20px; height: 20px; color: var(--faint); transform: rotate(-90deg); }
+  #grab .full b { font-size: 21px; letter-spacing: -.015em; font-weight: 700; } #grab .full .up { transform: rotate(90deg); }
+  #sheet:not(.open) .full, #sheet.open .peek { opacity: 0; }
+  #body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 10px calc(20px + env(safe-area-inset-bottom)); }
+  #sheet:not(.open):not(.drag) #body { visibility: hidden; transition: visibility 0s .45s; }
+  .item { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 10px; border-radius: 16px; text-align: left; line-height: 1.25; }
+  .item:active { background: var(--hover); } .item.cur { background: var(--fill); }
+  .item .tile { width: 34px; height: 34px; }
+  .item .name { flex: 1; min-width: 0; } .item .name small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); } .item.cur .name { font-weight: 600; }
+  .item .dur { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; } .item .dur.over { color: var(--red-text); } .item .dur.short { color: var(--amber-text); font-weight: 600; }
+  .item > svg { width: 14px; height: 14px; flex: none; color: var(--faint); }
+  .item.done .tile { filter: saturate(.25); opacity: .45; } .item.done .name { color: var(--muted); }
+  .big { display: block; width: 100%; min-height: 54px; margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: var(--fill); font-weight: 600; text-align: center; }
+  .big.main { background: var(--accent); color: #fff; } .big.red { color: var(--red-text); margin-top: 18px; } .big:active { filter: brightness(.94); }
+  /* modifica di una parte */
+  .edit { padding: 0 8px; animation: su .3s var(--ease); }
+  .back { display: flex; align-items: center; gap: 6px; height: 40px; color: var(--accent-text); font-weight: 600; } .back svg { width: 18px; height: 18px; }
+  .edit .who { display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; } .edit .who .tile { width: 46px; height: 46px; } .edit .who small { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .step { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 10px; border-radius: 24px; background: var(--fill); text-align: center; }
+  .step button { width: 64px; height: 64px; padding: 19px; border-radius: 18px; background: var(--surface); color: var(--accent-text); } .step button:active { transform: scale(.94); }
+  .step b { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .step small { display: block; margin-top: 3px; color: var(--muted); font-size: 14px; }
+  .step input { grid-column: 1 / -1; width: 100%; height: 64px; border: 0; background: none; text-align: center; font-size: 40px; font-weight: 600; outline: none; }
+  .sw { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 58px; padding: 0 6px; text-align: left; }
+  .sw .option { width: 100%; min-height: 48px; font-size: 17px; }
+  .effect { margin: 8px 6px 0; color: var(--muted); font-size: 15px; } .effect b { color: var(--amber-text); } .effect:empty { display: none; }
+
+  .page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+  .page .tile { width: 72px; height: 72px; margin-bottom: 8px; }
+  .page h1 { margin: 0; font-size: 27px; letter-spacing: -.02em; line-height: 1.2; }
+  .page p { margin: 0; color: var(--muted); max-width: 20em; }
+  .page input { width: 210px; height: 76px; margin-top: 10px; border: 0; border-radius: 22px; background: var(--surface); text-align: center; font-size: 40px; font-weight: 600; letter-spacing: .22em; text-indent: .22em; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1px var(--line); }
+  .page input:focus { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+  .page .err { color: var(--red-text); font-weight: 600; min-height: 1.35em; }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+  #toast { position: fixed; left: 50%; top: calc(62px + env(safe-area-inset-top)); z-index: 5; width: max-content; max-width: calc(100% - 36px); transform: translate(-50%, -12px); padding: 10px 18px; border-radius: 20px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 15px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .ask { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); background: rgba(20, 20, 24, .3); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ask > div { width: 100%; padding: 26px 22px 0; border-radius: 30px; overflow: hidden; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); text-align: center; animation: su .35s var(--ease); }
+  @keyframes su { from { transform: translateY(60%); opacity: 0; } }
+  .ask p { margin: 6px 0 22px; color: var(--muted); } .ask p b { color: var(--text); font-size: inherit; } .ask b { font-size: 20px; }
+  .ask button { border-top: 1px solid var(--line) !important; } #whenFix { color: var(--accent-text); font-weight: 600; }
+  .ask button { display: block; width: calc(100% + 44px); margin: 0 -22px; height: 58px; border-radius: 0; font-weight: 500; background: none; } .ask button:active { background: var(--fill); }
+  #sure #endYes { color: var(--red-text); font-weight: 600; }
+  @container app (max-height: 430px) {       /* schermo basso, come un telefono in orizzontale: solo cifre */
+    .head { min-height: 34px; margin-top: 0; font-size: 18px; } .head .tile { width: 28px; height: 28px; }
+    .bar { padding: 6px 0 10px; grid-template-columns: 52px minmax(0, 1fr) 52px; } .side { width: 52px; height: 52px; padding: 16px; } .go { height: 52px; }
+  }
+  /* tablet in orizzontale e computer: il programma resta aperto di fianco */
+  @media (min-width: 900px) and (min-height: 560px) {
+    #app.live { padding-bottom: 24px; padding-right: 412px; } #dim { display: none; }
+    #sheet { left: auto; right: 16px; top: 16px; bottom: 16px; width: 380px; height: auto; margin: 0; border-radius: 26px; transform: none !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 8px 24px rgba(0, 0, 0, .06); }
+    #sheet #body { visibility: visible !important; } #grab { cursor: default; pointer-events: none; } #grab::before, #grab .peek, #down { display: none; } #sheet .full { opacity: 1 !important; }
+    .ring { --d: min(90cqw, 94cqh, 620px); } .head { font-size: 26px; }
+    .item:hover:not(.cur), .side:hover:not(:disabled) { background: var(--hover); }
+  }
+  .bar { width: 100%; max-width: 560px; align-self: center; }
+  @media (min-width: 600px) { .ask { align-items: center; justify-content: center; } .ask > div { max-width: 420px; } }
+  @container dial (max-height: 190px) { .ring { --d: min(250cqh, 90cqw); height: auto; } .ring > svg { display: none; } .info { position: static; translate: none; text-align: center; margin-top: 2px; } .song-tag { display: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="page" id="wait"><p>Collegamento…</p></div>
+  <form class="page" id="pair" hidden>
+    <span id="pairIcon"></span><h1>Telecomando</h1><p>Scrivi il codice di 4 cifre che vedi sul computer dell’adunanza, in «Collega telecomando».</p>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Codice di 4 cifre"><p class="err" id="err" role="alert"></p>
+  </form>
+  <div class="top" id="top" hidden><span id="conn">Collegato</span><span id="ends"></span></div>
+  <div class="page" id="idle" hidden><div class="time" id="clock"></div><h1>Nessuna adunanza in corso</h1><p>Preparala dal computer: i comandi compariranno qui.</p></div>
+  <div class="now" id="now" hidden><div class="head" id="head"></div>
+    <div class="dial"><div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="94"/><circle class="arc" id="arc" cx="100" cy="100" r="94" pathLength="100"/></svg><div class="song-tag" id="song"></div><div class="time" id="time"></div><div class="info" id="info"></div></div></div></div>
+  <div class="bar" id="cmds" hidden><button class="side" id="prev"></button><button class="go" id="go"></button><button class="side" id="next"></button></div>
+</div>
+<div id="dim"></div>
+<section id="sheet" aria-label="Programma" hidden>
+  <button id="grab" aria-expanded="false"><span class="peek" id="peek"></span><span class="full"><span class="t"><b id="sheetT">Programma</b><small id="sheetEnd"></small></span><span class="up" id="down"></span></span></button>
+  <div id="body"></div>
+</section>
+<div id="toast" role="status"></div>
+<div class="lost" id="lost" role="status"></div>
+<div id="sure" class="ask" hidden><div role="alertdialog" aria-labelledby="sureT"><b id="sureT">Chiudere l’adunanza?</b><p>Sul podio torna l’orologio.</p><button id="endYes">Chiudi</button><button id="endNo">Annulla</button></div></div>
+<div id="when" class="ask" hidden><div role="alertdialog" aria-labelledby="whenT"><b id="whenT">A che ora è iniziata?</b><p id="whenP"></p><button id="whenFix"></button><button id="whenKeep"></button><button id="whenNo">Annulla</button></div></div>
+<script>window.RUOLO = 'telefono';</script>
+<script src="/shared.js"></script>
+<script src="/manuale.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const set = (n, html) => { if (n.h !== html) { n.h = html; n.innerHTML = html; } };
+const show = (...ids) => {
+  ['wait', 'pair', 'top', 'idle', 'now', 'cmds', 'sheet'].forEach(x => { $(x).hidden = !ids.includes(x); });
+  $('app').classList.toggle('live', ids.includes('sheet'));
+  if (!ids.includes('sheet') && sheet.open) sheet.set(false);
+};
+$('pairIcon').innerHTML = logo('open');
+$('next').innerHTML = ICONS.next; $('down').innerHTML = ICONS.next;
+
+let paired = false, S = null;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
+
+/* ---------- disegno ---------- */
+const SOLO_SONG = `<span class="solo-song">${ICONS.song}</span>`;
+function render() {
+  if (!paired) return;
+  Lost.draw($('lost'));
+  $('conn').textContent = Lost.state === 'lost' ? 'In attesa' : 'Collegato';
+  $('conn').classList.toggle('off', Lost.state === 'lost'); $('app').classList.toggle('away', Lost.state === 'lost');
+  if (!S) return show('top', 'wait');
+  const now = Sync.now(), live = S.meeting && S.run;
+  if (!$('when').hidden && !Live.wrongStart(S, now)) $('when').hidden = true;      // già risposto dal computer
+  if (!live) { $('app').dataset.c = ''; $('sure').hidden = true; set($('ends'), ''); set($('clock'), fmtClock(now)); return show('top', 'idle'); }
+  show('top', 'now', 'cmds', 'sheet');
+  const v = deriveView(S, now), name = it => (it.kind === 'song' ? itemName(it) : it.title), solo = isManual(S);
+  let it = v.item, title = it && itemName(it), time = '', info = '';
+  switch (v.kind) {
+    case 'precount': it = { icon: 'timer' }; title = 'L’adunanza inizia tra'; time = fmtDur(Math.ceil(v.remaining)); break;
+    case 'song': it = { kind: 'song' }; title = 'Cantico'; time = v.number ? String(v.number) : SOLO_SONG; if (!v.number) title = ''; break;
+    case 'manual': title = ''; time = fmtDur(v.duration); info = 'Pronto a partire'; break;
+    case 'ready': if (v.counsel) title = 'Consigli'; time = fmtDur(v.duration); info = v.song != null ? 'Prossima parte' : 'Pronto a partire'; break;
+    case 'timer': if (v.counsel) title = 'Consigli'; if (solo) title = ''; time = v.text; info = v.still ? 'In pausa' : v.remaining <= 0 ? 'Tempo superato' : ''; break;
+    default: it = { icon: 'timer' }; title = 'Adunanza conclusa'; time = fmtClock(now);
+  }
+  const p = project(S, now);
+  set($('ends'), p ? 'Fine alle ' + fmtClock(p.end) : '');
+  const left = v.kind === 'song' ? 0 : v.kind === 'timer' ? v.left : v.kind === 'manual' ? (v.item.up ? 0 : Math.min(100, v.duration / 36)) : 100;
+  $('arc').style.strokeDasharray = left + ' 200'; $('arc').style.opacity = left ? 1 : 0;
+  const early = v.kind === 'ready' && v.song != null, flies = early && render.kind === 'song' && $('time').getBoundingClientRect();
+  render.kind = v.kind;
+  set($('song'), early ? `<span>${ICONS.song}Cantico ${v.song || ''}</span>` : '');
+  set($('head'), title ? (solo ? '' : tile(it, 'draw play')) + `<span>${esc(title)}</span>` : '');
+  if (solo) rollDigits($('time'), time, S.run.phase === 'item'); else { $('time').roll = ''; set($('time'), time); }
+  if (solo) $('time').h = null;
+  $('app').classList.toggle('song', v.kind === 'song');
+  $('time').parentNode.style.setProperty('--n', time === SOLO_SONG ? 4 : Math.max(4, time.length));
+  set($('info'), info);
+  if (flies) songFlies(flies, $('song').firstChild, [$('time'), $('info'), $('head')]);
+  if ($('app').dataset.c !== (v.color || '')) $('app').dataset.c = v.color || '';
+  const done = S.run.phase === 'done', mi = done ? { icon: 'stop', label: 'Chiudi' } : Live.info(S);
+  for (const [id, i] of [['prev', Live.prev(S)], ['next', Live.next(S)]]) {
+    const x = S.meeting.items[i];
+    $(id).disabled = !x;
+    $(id).setAttribute('aria-label', (id === 'prev' ? 'Precedente' : 'Successiva') + (x ? ': ' + name(x) : ''));
+  }
+  const stop = solo && S.run.phase === 'stop';
+  $('app').classList.toggle('still', stop); $('app').classList.toggle('ready', v.kind === 'manual');
+  $('cmds').classList.toggle('solo', solo); $('cmds').classList.toggle('duo', stop || !!(solo && Manual.waiting(S)));
+  const then = solo && Manual.waiting(S), word = then ? 'Avvia ' + fmtMin(then) : stop ? 'Termina' : '';
+  $('prev').classList.toggle('then', !!then);
+  if (word) { $('prev').disabled = false; $('prev').setAttribute('aria-label', word); }
+  set($('prev'), word || ICONS.prev);
+  set($('go'), esc(/^Avvia (?!consigli)/.test(mi.label) ? 'Avvia' : mi.label));
+  $('go').classList.toggle('stop', mi.icon === 'stop' || mi.icon === 'pause');
+  const skip = mi.icon === 'skip';      // durante il cantico: neutro, passa alla parte dopo; poi diventa «Avvia»
+  if ($('go').classList.contains('skip') && mi.icon === 'play') render.changed = Date.now();      // chi stava premendo non deve avviare per sbaglio
+  if ($('go').classList.contains('skip') && mi.icon === 'play' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('go').animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .5 }, { transform: 'none' }], { duration: 700, delay: 250, easing: 'ease-in-out' });
+  $('go').classList.toggle('skip', skip); $('next').classList.toggle('gone', skip);
+  renderSheet(p, now);
+}
+
+/* ---------- programma ---------- */
+const sheet = {
+  open: false,
+  set(on) {
+    this.open = on;
+    $('sheet').classList.toggle('open', on); $('dim').classList.toggle('on', on); $('grab').setAttribute('aria-expanded', on);
+    $('sheet').style.transform = ''; $('dim').style.opacity = '';
+    if (!on) { E = null; if (document.activeElement) document.activeElement.blur(); }
+    if (on && S && S.run) { render(); const c = $('body').querySelector('.cur'); if (c) c.scrollIntoView({ block: 'center' }); }
+  },
+};
+const wide = matchMedia('(min-width: 900px) and (min-height: 560px)');      // programma sempre visibile di fianco
+let E = null;      // parte che si sta modificando: { i, value, check }
+const running = i => S.run.phase === 'item' && S.run.index === i;
+
+const mins = (it, sec) => fmtMin(sec);
+function renderSheet(p, now) {
+  const items = S.meeting.items, r = S.run, done = r.phase === 'done', n = items[Live.next(S)], solo = isManual(S);
+  const dur = it => (it.kind === 'song' ? '' : mins(it, it.flex && p && p.flex ? p.flex : it.sec));
+  if (!solo) set($('peek'), (n ? tile(n) : tile({ icon: 'timer' })) + `<span class="t"><small>${n ? 'Dopo' : 'Ultima parte'}</small><b>${n ? esc(itemName(n)) : 'Programma'}</b></span><small>${n ? dur(n) : ''}</small><span class="up">${ICONS.next}</span>`);
+  let end = S.meeting.title;
+  if (p) { const m = Math.round(Math.abs(p.drift) / 60); end = `Fine prevista alle ${fmtClock(p.end)}` + (m ? ` · ${m} min di ${p.drift > 0 ? 'ritardo' : 'anticipo'}` : ''); }
+  $('sheetT').textContent = solo ? 'Timer manuale' : 'Programma';
+  if (solo) {
+    const it = items[0];
+    end = { item: 'In corso', stop: 'Fermo: sul podio resta questo tempo' }[r.phase] || '';
+    set($('peek'), tile({ icon: 'manual' }) + `<span class="t"><small>Timer manuale</small><b>${it.up ? 'In avanti' : Manual.waiting(S) ? `${fmtMin(it.sec)}, poi ${fmtMin(it.next)}` : 'Alla rovescia, ' + fmtMin(it.sec)}</b></span><small>Cambia</small><span class="up">${ICONS.next}</span>`);
+    E = null;
+    if ($('body').h !== 'manuale') {
+      $('body').h = 'manuale';
+      $('body').innerHTML = '<div id="manual"></div><button class="big red" data-do="end">Chiudi timer</button>';
+      ManualPanel.mount($('manual'), tweak, () => $('go').click());
+    }
+    ManualPanel.update($('manual'), S);
+  }
+  set($('sheetEnd'), esc(end));
+  if (solo) return;
+  if (E) return tickEdit(now);
+  if (!sheet.open && !wide.matches && !$('sheet').classList.contains('drag')) return;
+  const at = done ? -1 : shownIndex(S, now);
+  set($('body'), items.map((it, i) => {
+    const cur = i === at;
+    let d = dur(it), cls = it.flex && p && p.flex && p.flex < it.sec ? 'short' : '';
+    if (cur && r.phase === 'item') { d = mins(it, Math.round((it.sec + (r.extra || 0)) / 30) * 30); cls = ''; }
+    else if (it.used != null && it.done) { d = `${fmtDur(it.used)} su ${fmtDur(it.limit)}`; cls = it.used > it.limit ? 'over' : ''; }
+    return `<button class="item ${cur ? 'cur' : it.done || i < at ? 'done' : ''}" data-i="${i}" ${cur ? 'aria-current="step"' : ''}>${tile(it)}<span class="name">${esc(itemName(it))}${it.counsel && !it.done && it.kind !== 'song' ? '<small>con consigli</small>' : ''}</span><span class="dur ${cls}">${d}</span>${ICONS.next}</button>`;
+  }).join('') + (done ? '' : `<button class="big red" data-do="end">Chiudi adunanza</button>`));
+  if (wide.matches && renderSheet.i !== at) { const c = $('body').querySelector('.cur'); if (c) { renderSheet.i = at; c.scrollIntoView({ block: 'nearest' }); } }
+}
+
+function openEdit(i) {
+  const it = S.meeting.items[i], flex = Live.flexible(S, i), song = it.kind === 'song';
+  const sw = flex ? (running(i) ? null : 'Si accorcia se c’è ritardo') : !song && (it.section === 'efficaci' || it.asks || it.counsel) ? 'Consigli dopo la parte' : null;
+  E = { i, value: Live.value(S, i), check: sw ? !!(flex ? it.flex : it.counsel) : null };
+  set($('body'), `<div class="edit"><button class="back" data-do="back">${ICONS.prev}Indietro</button>
+    <div class="who">${tile(it, 'draw play')}<span>${esc(song ? it.label || 'Cantico' : itemName(it))}<small id="eState"></small></span></div>
+    <div class="step">${song ? `<input id="eNum" inputmode="numeric" maxlength="3" value="${E.value || ''}" aria-label="Numero del cantico">`
+      : `<button data-do="less" aria-label="Un minuto in meno">${line('<path d="M10 24h28"/>')}</button><span aria-live="polite"><b id="eVal"></b><small>minuti</small></span><button data-do="more" aria-label="Un minuto in più">${ICONS.plus}</button>`}</div>
+    ${sw ? `<div class="sw">${optionHTML(flex ? 'flex' : 'advice', E.check, it.section || (flex && it.icon), 'data-do="check"')}</div>` : ''}
+    <p class="effect" id="eEff"></p>
+    <button class="big main" data-do="save">Salva</button>
+    ${running(i) ? '' : `${it.timer ? '<button class="big" data-do="resume" id="eResume"></button>' : ''}<button class="big" data-do="go">${it.timer ? 'Ricomincia da capo' : 'Passa a questa parte'}</button>`}</div>`);
+  $('body').scrollTop = 0;
+  tickEdit(Sync.now());
+}
+function tickEdit(now) {
+  const it = S.meeting.items[E.i];
+  if (!it) { E = null; return; }
+  if ($('eVal')) set($('eVal'), String(E.value));
+  set($('eState'), running(E.i) ? (x => (x > 0 ? 'In corso, restano ' : 'In corso, ') + fmtRemaining(x))(it.sec + (S.run.extra || 0) - elapsedSec(S.run, now))
+    : it.done && it.used != null ? `Durata ${fmtDur(it.used)} su ${fmtDur(it.limit)}` : '');
+  if ($('eResume')) set($('eResume'), it.timer ? 'Riprendi: ' + fmtRemaining(it.sec + (it.timer.extra || 0) - elapsedSec(it.timer, now)) : 'Riprendi');
+  const st = JSON.parse(JSON.stringify(S));
+  Live.edit(st, E.i, E.value, E.check);
+  const a = project(S, now), b = project(st, now);
+  set($('eEff'), a && b && a.flex && b.flex && a.flex !== b.flex ? `${esc((S.meeting.items.find(x => x.flex) || {}).title || "")}: da ${fmtMin(a.flex)} a <b>${fmtMin(b.flex)}</b>` : '');
+}
+$('body').addEventListener('click', e => {
+  const row = e.target.closest('[data-i]'), b = e.target.closest('[data-do]');
+  if (row) return openEdit(Number(row.dataset.i));
+  if (!b || !S || !S.run) return;
+  const act = b.dataset.do;
+  if (act === 'end') { $('sureT').textContent = isManual(S) ? 'Chiudere il timer?' : 'Chiudere l’adunanza?'; $('sure').hidden = false; return; }
+  if (!E) return;
+  if (act === 'back') { E = null; render(); return; }
+  if (act === 'less' || act === 'more') { E.value = clampMin(E.value + (act === 'more' ? 1 : -1)); return tickEdit(Sync.now()); }
+  if (act === 'check') { E.check = !E.check; b.setAttribute('aria-pressed', E.check); return tickEdit(Sync.now()); }
+  const { i, value, check } = E;
+  command(now => {
+    Live.edit(S, i, value, check);
+    if (act !== 'save') Live.goTo(S, i, now, act === 'go');
+    E = null;
+    if (act !== 'save') sheet.set(false);
+  });
+});
+$('body').addEventListener('input', e => { if (E && e.target.id === 'eNum') { e.target.value = e.target.value.replace(/\D/g, ''); E.value = Number(e.target.value) || 0; } });
+
+/* Trascinamento: la linguetta segue il dito e poi si apre o si chiude. */
+let D = null;
+$('grab').addEventListener('pointerdown', e => {
+  const shut = $('sheet').offsetHeight - $('grab').offsetHeight - (parseFloat(getComputedStyle($('app')).paddingBottom) - $('grab').offsetHeight);
+  D = { y: e.clientY, from: sheet.open ? 0 : shut, shut, moved: false, last: e.clientY, t: e.timeStamp, v: 0 };
+  $('grab').setPointerCapture(e.pointerId);
+});
+$('grab').addEventListener('pointermove', e => {
+  if (!D) return;
+  const dy = e.clientY - D.y;
+  if (!D.moved && Math.abs(dy) < 6) return;
+  if (!D.moved) { D.moved = true; $('sheet').classList.add('drag'); }
+  D.v = (e.clientY - D.last) / Math.max(1, e.timeStamp - D.t); D.last = e.clientY; D.t = e.timeStamp;
+  D.at = Math.max(0, Math.min(D.shut, D.from + dy));
+  $('sheet').style.transform = `translateY(${D.at}px)`; $('dim').style.opacity = .42 * (1 - D.at / D.shut);
+});
+const drop = () => {
+  if (!D) return;
+  const d = D; D = null;
+  $('sheet').classList.remove('drag');
+  if (d.moved) { drop.at = Date.now(); sheet.set(Math.abs(d.v) > .35 ? d.v < 0 : d.at < d.shut / 2); }
+};
+$('grab').addEventListener('pointerup', drop); $('grab').addEventListener('pointercancel', drop);
+$('grab').onclick = () => { if (Date.now() - (drop.at || 0) > 350) sheet.set(!sheet.open); };
+$('dim').onclick = () => sheet.set(false);
+
+/* ---------- comandi ---------- */
+let last = 0;
+async function command(fn) {
+  if (!S || !S.run || command.waiting || Date.now() - last < 700) return;
+  if (!Sync.connected) {              // appena risvegliato: aspetta un attimo di essere ricollegato
+    const rev = S.rev;
+    command.waiting = true; toast('Mi ricollego al PC…');
+    for (let i = 0; i < 20 && !Sync.connected; i++) await new Promise(r => setTimeout(r, 150));
+    command.waiting = false;
+    if (!paired || !S) return;
+    if (!Sync.connected) return toast('Non collegato al PC: il comando non è partito');
+    if (S.rev !== rev || !S.run) return toast('Schermata aggiornata: controlla e riprova');
+    $('toast').classList.remove('on');
+  }
+  const now = Sync.now();
+  if (!Live.free(S, now)) return toast('Comando appena dato dal computer');
+  last = Date.now();
+  fn(now); render();
+  const res = await Sync.send(S);
+  if (res === 'ok') return;
+  S = Sync.state; render();
+  if (res === 'scollegato') return unpaired();
+  toast(res === 'superato' ? 'Schermata aggiornata: controlla e riprova' : 'Il PC non risponde: il comando non è partito');
+}
+/* Ritocchi al timer manuale: più tocchi di fila, senza l'attesa dei comandi. */
+async function tweak(fn) {
+  if (!S || !isManual(S)) return;
+  if (!Sync.connected) return toast('Non collegato al PC: riprova');
+  fn(S); render();
+  const res = await Sync.send(S);
+  if (res === 'ok') return;
+  S = Sync.state; render();
+  if (res === 'scollegato') return unpaired();
+  toast(res === 'superato' ? 'Schermata aggiornata: controlla e riprova' : 'Il PC non risponde: il comando non è partito');
+}
+$('go').onclick = () => {
+  if (Date.now() - (render.changed || 0) < 700) return;
+  const real = S && !(S.run && Live.skips(S, Sync.now())) && Live.wrongStart(S, Sync.now());
+  if (!real) return command(now => (S.run.phase === 'done' ? Live.end(S, now) : Live.main(S, now)));
+  const set = fmtClock(S.meeting.startAt);
+  $('whenP').innerHTML = `L’inizio era impostato alle <b>${set}</b>, ma sembra iniziata verso le <b>${fmtClock(real)}</b>.`;
+  $('whenFix').textContent = 'Alle ' + fmtClock(real); $('whenKeep').textContent = 'Lascia ' + set;
+  $('whenFix').onclick = () => first(real); $('whenKeep').onclick = () => first(null);
+  $('when').hidden = false;
+};
+const first = real => {
+  $('when').hidden = true;
+  if (Live.wrongStart(S, Sync.now())) command(now => { if (real) Live.setStart(S, real); Live.main(S, now); });
+};
+$('whenNo').onclick = () => { $('when').hidden = true; };
+$('prev').onclick = () => command(now => (isManual(S) ? Manual[Manual.waiting(S) ? 'startNext' : 'finish'](S, now) : Live.goTo(S, Live.prev(S), now)));
+$('next').onclick = () => command(now => Live.goTo(S, Live.next(S), now));
+$('endNo').onclick = () => { $('sure').hidden = true; };
+$('endYes').onclick = () => { $('sure').hidden = true; command(now => Live.end(S, now)); };
+
+/* Da computer: barra spaziatrice = tasto principale, Esc = indietro. */
+addEventListener('keydown', e => {
+  if (!paired || !S || !S.run) return;
+  const ask = ['sure', 'when'].find(x => !$(x).hidden);
+  if (e.key === 'Escape') { if (ask) $(ask).hidden = true; else if (E) { E = null; render(); } else sheet.set(false); return; }
+  if (e.code !== 'Space' || ask || E || (sheet.open && !wide.matches)) return;
+  e.preventDefault();
+  if (document.activeElement) document.activeElement.blur();
+  if (!e.repeat) $('go').click();
+});
+
+/* ---------- collegamento ---------- */
+function unpaired() {
+  paired = false; S = null;
+  if (Sync.es) Sync.es.close();
+  $('app').dataset.c = ''; $('sure').hidden = $('when').hidden = true;
+  show('pair'); $('code').value = ''; $('code').focus();
+}
+Sync.onRemoved = () => { unpaired(); $('err').textContent = 'Dispositivo scollegato: serve un nuovo codice.'; };
+Sync.listeners.push(st => { if (!S || (st.rev || 0) >= (S.rev || 0)) S = st; render(); });
+function start() { paired = true; render(); if (Sync.es) { Sync.syncClock(); Sync.open(); } else Sync.connect(); }
+
+async function check() {
+  try {
+    const { abbinato } = await (await fetch('/api/telefono', { cache: 'no-store' })).json();
+    if (abbinato) start(); else unpaired();
+  } catch (e) { setTimeout(check, 2000); }
+}
+async function pair() {
+  const codice = $('code').value;
+  if (codice.length < 4 || pair.busy) return;
+  pair.busy = true;
+  try {
+    const r = await fetch('/api/telefono', { method: 'POST', body: JSON.stringify({ codice, tocco: navigator.maxTouchPoints > 1 }) });
+    if (r.ok) { $('code').blur(); $('err').textContent = ''; start(); }
+    else {
+      const { error } = await r.json();
+      $('err').textContent = error === 'scaduto' ? 'Codice scaduto: riapri «Collega telecomando» sul computer.' : 'Codice sbagliato: controlla sul computer.';
+      $('code').value = ''; $('code').classList.remove('shake'); void $('code').offsetWidth; $('code').classList.add('shake');
+    }
+  } catch (e) { $('err').textContent = 'Il computer non risponde.'; }
+  pair.busy = false;
+}
+$('pair').onsubmit = e => { e.preventDefault(); pair(); };
+$('code').oninput = () => { $('code').value = $('code').value.replace(/\D/g, ''); $('err').textContent = ''; pair(); };
+
+/* Il dispositivo si era addormentato: lo stato può essere vecchio, si ricollega prima di accettare comandi. */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && paired) { Sync.connected = false; render(); check(); } });
+addEventListener('pageshow', e => { if (e.persisted) check(); });
+setInterval(render, 200);
+/* Se il programma viene aggiornato, la pagina si ricarica da sola, ma solo quando risponde da un po':
+   ricaricarsi durante il riavvio lascerebbe il dispositivo su una pagina d'errore. */
+let version = null, steady = 0;
+setInterval(async () => {
+  if (document.hidden) return;
+  try {
+    const { versione } = await (await fetch('/api/ipad', { cache: 'no-store' })).json();
+    version = version || versione;
+    steady = versione !== version ? steady + 1 : 0;
+    if (steady >= 3) location.reload();
+  } catch (e) {
+    steady = 0; /* PC non raggiungibile */ }
+}, 5000);
+check();
+</script>
+</body>
+</html>

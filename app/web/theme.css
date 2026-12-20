@@ -1,0 +1,124 @@
+/* Aspetto comune a console e iPad: colori, tasselli, icone animate.
+   Chiaro e calmo; i colori vivi indicano solo sezioni, stato del tempo e comando principale. */
+:root {
+  --bg: #f5f5f7; --surface: #fff; --fill: #ededf0; --fill-2: #e3e3e8; --line: rgba(60, 60, 67, .13);
+  --text: #1d1d1f; --muted: #6a6a70;
+  --accent: #0071e3;
+  /* sezioni, come nella Guida per l'adunanza */
+  --tesori: #286875; --efficaci: #b6802f; --vita: #801d28; --book: #79558d;
+  /* stato del tempo */
+  --ok: #30b35a; --warn: #f5b301; --over: #e5443b; --counsel: #3d86e8;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  /* tinte che cambiano con il tema */
+  --hover: #f7f7f9; --faint: #b0b0b6; --thumb: #fff; --switch-off: #d9d9de;
+  --accent-hover: #0a7ff0; --accent-text: #0059b3; --ok-text: #1b7d3c; --amber-text: #a85a00; --red-text: #c4281f;
+  --art-a: linear-gradient(120deg, #dceef0, #fcf0d6 55%, #f8dfd8); --art-b: linear-gradient(120deg, #dfe8f7, #e9e4f5);
+  color-scheme: light dark;
+  /* misure uguali in tutte le schermate */
+  --r: 24px; --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05);
+  --spring: cubic-bezier(.3, 1.45, .5, 1);
+  --ease: cubic-bezier(.22, .8, .24, 1);
+}
+/* Tema scuro: segue quello del computer. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f11; --surface: #1c1c1e; --fill: #2c2c2e; --fill-2: #3a3a3c; --line: rgba(120, 120, 128, .28);
+    --text: #f5f5f7; --muted: #a1a1a6;
+    --accent: #0a84ff;
+    --ok: #30d158; --warn: #ffd60a; --over: #ff453a; --counsel: #409cff;
+    --hover: #242427; --faint: #6e6e73; --thumb: #636366; --switch-off: #39393d;
+    --accent-hover: #339dff; --accent-text: #6cb4ff; --ok-text: #4cd97b; --amber-text: #ffb340; --red-text: #ff6961;
+    --art-a: linear-gradient(120deg, #1d3236, #3a311d 55%, #3b2521); --art-b: linear-gradient(120deg, #222c41, #2d2842);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+svg { display: block; width: 100%; height: 100%; }
+input { -webkit-user-select: text; user-select: text; }
+
+/* ---------- tassello ---------- */
+.tile { --tc: #7c828e; display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 20.6%; color: #fff;
+  background: var(--tc); }
+.tile svg { width: 70%; height: 70%; overflow: visible; }
+.tile.tesori { --tc: var(--tesori); }
+.tile.efficaci { --tc: var(--efficaci); }
+.tile.vita { --tc: var(--vita); }
+.tile.talk { --tc: #496da6; }
+.tile.book { --tc: var(--book); }
+.tile.timer { --tc: #3a74b5; }
+.tile.manual { --tc: #d4622b; } .tile.steps { --tc: #3f7d5c; }
+.tile.remote { --tc: #3a7d6e; }
+.tile.screen { --tc: #4f5f86; }
+.tile.guest { --tc: #496da6; }
+
+/* ---------- interruttore ---------- */
+.option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 15px; line-height: 1.3; text-align: left; color: var(--muted); cursor: pointer; }
+.option .state { display: grid; } .option .state > span { grid-area: 1 / 1; transition: opacity .2s, transform .35s var(--ease); }
+.option .no { color: var(--faint); } .option[aria-pressed="true"] .no { opacity: 0; transform: translateY(7px); } .option[aria-pressed="false"] .yes { opacity: 0; transform: translateY(-7px); }
+.option i { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--switch-off); transition: background-color .3s; }
+.option i::before { content: ''; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .22), 0 0 1px rgba(0, 0, 0, .2); transition: left .38s var(--spring), width .2s; }
+.option[aria-pressed="true"] i { background: var(--on); } .option[aria-pressed="true"] i::before { left: 20px; }
+.option:active i::before { width: 28px; } .option[aria-pressed="true"]:active i::before { left: 16px; }
+@media (prefers-color-scheme: dark) { .option[aria-pressed="true"] i { background: color-mix(in srgb, var(--on) 82%, #fff); } }
+
+/* ---------- icone animate ----------
+   .draw: l'icona compare disegnandosi.  .play o passaggio del mouse: ogni simbolo fa il suo gesto e torna al suo posto. */
+.g g, .g circle, .g .s, .g .sparkle { transform-box: view-box; }
+.tile svg.f { width: 100%; height: 100%; }
+.item .tile svg.f { transform: scale(1.16); } :is(.ui, .song-tag) svg.f { transform: scale(1.42); } :is(.solo-song, .podio) svg.f { transform: scale(1.25); }
+.draw .g .d { animation: traccia .95s cubic-bezier(.6, 0, .25, 1) backwards; }
+.draw .g .d:nth-of-type(2) { animation-delay: .12s; } .draw .g .d:nth-of-type(3) { animation-delay: .22s; }
+@keyframes traccia { 0% { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; opacity: 0; } 8% { opacity: 1; } 100% { stroke-dasharray: 1 1.1; stroke-dashoffset: 0; } }
+.draw .g :is(.s, .ink, .dt) { animation: compare .5s .15s backwards; } .draw .g :is(.ink, .dt) { animation-delay: .6s; }
+@keyframes compare { from { opacity: 0; } }
+.draw.play .g :is(g, .sparkle, .voice) { animation-delay: .7s !important; }
+
+.g :is(.sparkle, .voice) { opacity: 0; }
+/* diamante: un riflesso */
+:is(.play, button:hover) .g-gem .sparkle { transform-origin: 53px 32px; animation: sparkle 1s ease-in-out both; }
+@keyframes sparkle { 0%, 100% { opacity: 0; transform: scale(.25); } 38%, 58% { opacity: 1; transform: scale(1); } }
+/* spiga: il vento la piega */
+:is(.play, button:hover) .g-wheat .sway { transform-origin: 40px 65px; animation: spiga .86s ease-in-out; }
+@keyframes spiga { 30% { transform: rotate(-7deg); } 68% { transform: rotate(4deg); } }
+/* pecora: il movimento è nel disegno, qui c'è solo il via (shared.js) */
+:is(.play, button:hover) .g-sheep { animation: pecora 1.05s; } @keyframes pecora { to { outline-color: transparent; } }
+/* oratore: la voce arriva a onde */
+:is(.play, button:hover) .g-talk .voice { animation: voce .94s ease-in-out both; } :is(.play, button:hover) .g-talk .v2 { animation-delay: .11s; }
+.g .voice { stroke-dasharray: 1; stroke-dashoffset: 1; } @keyframes voce { 0%, 100% { opacity: 0; stroke-dashoffset: 1; } 25%, 65% { opacity: 1; stroke-dashoffset: 0; } 85% { opacity: 0; stroke-dashoffset: 0; } }
+/* rivista: le righe si scrivono una dopo l'altra */
+:is(.play, button:hover) .g-book .ink { stroke-dasharray: 1; animation: ink .62s cubic-bezier(.16, .7, .25, 1) both; }
+:is(.play, button:hover) .g-book :is(.l1) { animation-delay: .085s; } :is(.play, button:hover) .g-book .l2 { animation-delay: .17s; } :is(.play, button:hover) .g-book .l3 { animation-delay: .255s; } :is(.play, button:hover) .g-book .l4 { animation-delay: .34s; } :is(.play, button:hover) .g-book .l5 { animation-delay: .425s; }
+@keyframes ink { 0%, 9% { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } 66%, 100% { opacity: 1; stroke-dashoffset: 0; } }
+/* orologi: si ridisegnano il cerchio e poi le lancette */
+:is(.play, button:hover) :is(.g-manual, .g-timer) .ring { stroke-dasharray: 1; animation: giro .72s cubic-bezier(.25, .55, .3, 1) both; } :is(.play, button:hover) :is(.g-manual, .g-timer) .hands { stroke-dasharray: 1; animation: giro .35s .55s ease-out both; }
+@keyframes giro { 0% { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+/* telecomando: il tasto viene premuto.  schermo: partono le lancette */
+:is(.play, button:hover) .g-remote .w1 { animation: onda .9s ease-out; } :is(.play, button:hover) .g-remote .w2 { animation: onda .9s .16s ease-out backwards; } @keyframes onda { 0% { opacity: 0; } 45%, 100% { opacity: 1; } }
+:is(.play, button:hover) .g-screen .hands { stroke-dasharray: 1; animation: giro .6s ease-out both; }
+/* scaletta: le spunte si segnano una dopo l'altra */
+:is(.play, button:hover) .g-steps .tick { stroke-dasharray: 1; animation: giro .34s ease-out both; } :is(.play, button:hover) .g-steps .t2 { animation-delay: .22s; } :is(.play, button:hover) .g-steps .t3 { animation-delay: .44s; }
+/* note: dondolano a tempo */
+:is(.play, button:hover) .g-song .bob { transform-origin: 38px 60px; animation: bob 1.8s ease-in-out both; }
+@keyframes bob { 18% { transform: rotate(-8deg) translateY(-2px); } 38% { transform: rotate(7deg); } 58% { transform: rotate(-4deg) translateY(-1px); } 78% { transform: rotate(3deg); } }
+:is(.play, button:hover) .g-speech .dt { animation: dot .6s ease-in-out 2 both; animation-delay: calc(var(--k) * 120ms); }
+@keyframes dot { 35% { transform: translateY(-6px); } 70% { transform: translateY(1.5px); } }
+/* il sorvegliante: l'uditorio segue, uno dopo l'altro */
+:is(.play, button:hover) .g-guest .ear { animation: segue .6s ease-in-out both; } .g-guest .e1 { animation-delay: .12s !important; } .g-guest .e2 { animation-delay: .24s !important; } @keyframes segue { 40% { transform: translateY(-4px); } 75% { transform: translateY(1px); } }
+/* ---------- logo ---------- */
+.logo :is(.left, .right) { transition: transform .45s var(--spring); } .brand:hover .logo .left { transform: translateX(-4px); } .brand:hover .logo .right { transform: translateX(4px); }
+.tile.logo { --tc: #292d36; border-radius: 22.1%; } .logo .sweep { display: none; }
+.logo.open .left { animation: metaA .75s .15s cubic-bezier(.3, 1.25, .5, 1) backwards; } .logo.open .right { animation: metaB .75s .15s cubic-bezier(.3, 1.25, .5, 1) backwards; }
+@keyframes metaA { from { transform: translateX(-34px); opacity: 0; } } @keyframes metaB { from { transform: translateX(34px); opacity: 0; } }
+.logo.open .pie { animation: compare .01s .72s backwards; }
+.logo.open .sweep { display: inline; fill: none; stroke: var(--tc); stroke-width: 25; stroke-dasharray: 100 100; transform: rotate(-90deg); transform-origin: 70px 73px; stroke-dashoffset: -100; animation: spicchio .7s .72s cubic-bezier(.5, 0, .2, 1) backwards; }
+@keyframes spicchio { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -75; } }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- collegamento perso: pillola in basso, con i tre punti che cercano il computer ---------- */
+.lost { position: absolute !important; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: .65em; height: 2.7em; padding: 0 1.25em 0 1.05em; border-radius: 99px; background: rgba(28, 28, 32, .78); color: #fff; font-size: 16px; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; box-shadow: 0 8px 30px rgba(0, 0, 0, .22), inset 0 0 0 1px rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); transform: translate(-50%, 160%) scale(.9); opacity: 0; pointer-events: none; transition: transform .6s var(--spring), opacity .35s; }
+.lost.on { transform: translate(-50%, 0); opacity: 1; }
+.lost .dots { display: flex; align-items: center; gap: .28em; } .lost .dots i { width: .42em; height: .42em; border-radius: 50%; background: #ffb340; animation: cerca 1.3s ease-in-out infinite; } .lost .dots i:nth-child(2) { animation-delay: .16s; } .lost .dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes cerca { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-.22em); } }
+.lost.back .dots { width: 1.15em; height: 1.15em; color: #5fd98a; } .lost.back .dots svg { width: 100%; stroke-width: 6; }

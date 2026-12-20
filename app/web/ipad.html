@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Split Time">
+<meta name="theme-color" content="#000000">
+<title>Split Time</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo-180.png">
+<link rel="manifest" href="/timer.webmanifest">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  /* Stesso linguaggio della console, ma scuro a riposo: sul podio non deve abbagliare. */
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; --muted: #98989f; }
+  #app {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    container-type: size; color: #fff; background-color: #000;
+    transition: background-color .9s ease, color .9s ease;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  /* una luce leggera dall'alto, uguale per tutti i colori */
+  #app::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .13), transparent 55%); opacity: 0; transition: opacity .9s; }
+  #app:not([data-c=""])::before { opacity: 1; }
+  #app > * { position: relative; }
+  #app[data-c="green"]  { background-color: #26924a; }
+  #app[data-c="yellow"] { background-color: #f9bd1f; color: #1d1d1f; }
+  #app[data-c="red"]    { background-color: #d2362d; }
+  #app[data-c="blue"]   { background-color: #2f74d6; }
+  /* tempo scaduto: numero e sfondo si alternano, meno di un lampo al secondo (soglia di rischio: 3).
+     Resta attivo anche con "Riduci movimento": è un avviso, non una decorazione. */
+  #app[data-c="red"] .digits { animation: scaduto 1.2s linear infinite !important; }
+  #app[data-c="red"] { animation: fondo 1.2s linear infinite !important; }
+  #app[data-still], #app[data-still] .digits { animation: none !important; }      /* timer manuale fermo */
+  @keyframes scaduto { 0%, 52%, 100% { opacity: 1; } 62%, 90% { opacity: .08; } }
+  @keyframes fondo { 0%, 52%, 100% { background-color: #e03a30; } 62%, 90% { background-color: #6f130e; } }
+  .note { font-weight: 600; font-size: min(7cqw, 4.4cqh); }
+  .date { font-weight: 600; font-size: min(7.5cqw, 5cqh); color: var(--muted); }
+
+  /* in cima, al centro: il cantico che finisce e il nome della parte. Non sposta le cifre, che restano a metà esatta. */
+  .crown { position: absolute !important; z-index: 1; left: 0; right: 0; top: env(safe-area-inset-top); padding: 5cqh 5cqw 0; display: flex; flex-direction: column; align-items: center; gap: 2.4cqh; }
+  .head { display: flex; flex-direction: column; align-items: center; gap: 1.6cqh; text-align: center; text-wrap: balance; font-weight: 700; font-size: min(8.5cqw, 5.4cqh); line-height: 1.15; }
+  .head .tile { width: min(17cqw, 10cqh); height: min(17cqw, 10cqh); }
+  @container (min-aspect-ratio: 1/1) { .head { flex-direction: row; gap: 2cqw; font-size: 6.4cqh; } .head .tile { width: 10cqh; height: 10cqh; } .crown { padding-top: 4.5cqh; } }
+
+  .song-tag:empty { display: none; }
+  .song-tag span { display: inline-flex; align-items: center; gap: .3em; padding: .25em .8em .25em .55em; border-radius: 99px; background: rgba(255, 255, 255, .14); font-weight: 600; font-size: min(6cqw, 3.8cqh); font-variant-numeric: tabular-nums; } .song-tag svg { width: 1.1em; height: 1.1em; }
+  /* tre fasce: le cifre restano sempre esattamente al centro, anche quando cambiano le scritte */
+  .mid { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; padding: 0 4cqw; gap: 2cqh; }
+  #app:not([data-head]) .head { display: none; }
+  .over { align-self: end; display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
+  .under { align-self: start; }
+  .sub { font-weight: 600; font-size: min(7cqw, 4.4cqh); text-align: center; }
+  .sub:empty, .bigicon:empty, .after:empty { display: none; }
+  .bigicon { width: min(24cqw, 15cqh); height: min(24cqw, 15cqh); }
+  /* cantico senza numero: solo il simbolo, grande e al centro */
+  #app[data-nonum] :is(.digits, .under) { display: none; } #app[data-nonum] .over { grid-row: 1 / -1; align-self: center; } #app[data-nonum] .bigicon { width: min(56cqw, 46cqh); height: min(56cqw, 46cqh); }
+  .digits {
+    font-weight: 600; line-height: 1; white-space: nowrap; letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  }
+  .after { font-weight: 700; font-size: min(12cqw, 7.5cqh); display: flex; align-items: center; gap: 2cqw; text-align: center; }
+  .after svg { width: .8em; height: .8em; }
+
+  .lost { bottom: calc(4cqh + env(safe-area-inset-bottom)); font-size: clamp(14px, 2.6cqmin, 30px); }
+  .hint[hidden] { display: none; }
+  .hint { position: absolute !important; left: 50%; bottom: 5cqh; transform: translateX(-50%); padding: .6em 1.2em; border-radius: 99px; background: rgba(255, 255, 255, .16); font-weight: 600; font-size: max(14px, 2.4cqh); white-space: nowrap; }
+  .schermo, .schermo * { cursor: none; } .schermo.mouse, .schermo.mouse * { cursor: pointer; }
+  /* passaggi morbidi quando cambia la parte; la nota del cantico ondeggia piano */
+  .head > * { animation: entra .7s var(--ease) backwards; }
+  .head > span:last-child { animation-delay: .08s; }
+  @keyframes entra { from { opacity: 0; transform: translateY(5cqh); } }
+  .bigicon .bob { transform-origin: 24px 40px; animation: bob 2.6s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div id="app" data-c="">
+  <div class="crown" id="crown"><div class="song-tag" id="song"></div><div class="head" id="head"></div></div>
+  <div class="mid" id="mid">
+    <div class="over" id="over"><div class="bigicon" id="bigicon"></div><div class="sub" id="sub"></div></div>
+    <div class="digits" id="digits"></div>
+    <div class="under" id="under"><div class="after" id="after"></div></div>
+  </div>
+  <div class="hint" id="hint" hidden>Fai un clic per lo schermo intero</div>
+  <div class="lost" id="conn" role="status"></div>
+</div>
+<script>window.RUOLO = location.search.startsWith('?schermo') ? 'schermo&id=' + encodeURIComponent(new URLSearchParams(location.search).get('id') || '') : 'ipad';</script>
+<script src="/shared.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = { app: $('app'), crown: $('crown'), head: $('head'), song: $('song'), mid: $('mid'), sub: $('sub'), bigicon: $('bigicon'),
+  over: $('over'), under: $('under'), digits: $('digits'), after: $('after'), conn: $('conn') };
+
+function setHTML(node, html) { if (node.html !== html) { node.html = html; node.innerHTML = html; } }
+function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
+/* Adatta le cifre alla colonna: più grandi possibile senza uscire. */
+let fitKey = '';
+function fitDigits(text) {
+  setText(el.digits, text);
+  if (!text) return;
+  const box = el.mid;
+  const key = text.replace(/\d/g, '0') + '|' + box.clientWidth + 'x' + box.clientHeight + '|' + el.head.textContent + (el.song.textContent ? '~' : '') + el.after.textContent + el.sub.textContent + el.bigicon.innerHTML.length;
+  if (key === fitKey) return;
+  fitKey = key;
+  el.digits.style.fontSize = '100px';
+  const tall = n => (n.offsetHeight ? n.offsetHeight + box.clientHeight * .03 : 0);
+  const others = 2 * Math.max(tall(el.over), tall(el.under), el.head.offsetHeight ? tall(el.crown) : 0);
+  const maxW = box.clientWidth * 0.9, maxH = Math.max(40, (box.clientHeight - others) * 0.9);
+  const s = Math.min(maxW / el.digits.scrollWidth, maxH / el.digits.offsetHeight) * 100;
+  el.digits.style.fontSize = Math.floor(s) + 'px';
+}
+
+const headHTML = (it, name) => tile(it, 'draw play') + `<span>${esc(name)}</span>`;
+function render() {
+  const now = Sync.now();
+  const v = deriveView(Sync.state, now);
+  let color = '', head = '', sub = '', icon = '', digits = '', after = '', song = null;
+
+  switch (v.kind) {
+    case 'clock': case 'done': case 'manual':      // nessuna adunanza in corso: solo l'orologio
+      digits = fmtClock(now);
+      after = `<span class="date">${new Date(now).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
+      break;
+    case 'precount':
+      sub = 'Inizio tra'; digits = fmtDur(Math.ceil(v.remaining));
+      break;
+    case 'song':
+      icon = ICONS.song; digits = String(v.number || ''); break;
+    case 'ready':
+      head = headHTML(v.item, v.counsel ? 'Consigli' : itemName(v.item)); after = `<span class="note">${v.song != null ? 'Prossima parte' : 'Pronto'}</span>`; song = v.song;
+      digits = fmtDur(v.duration); break;
+    case 'timer':
+      color = v.color;
+      head = isManual(Sync.state) ? '' : headHTML(v.item, v.counsel ? 'Consigli' : itemName(v.item));      // timer manuale: solo il tempo
+      digits = v.text;
+      break;
+  }
+  el.app.toggleAttribute('data-still', !!v.still);
+  if (el.app.dataset.c !== color) el.app.dataset.c = color;
+  const flies = song != null && render.kind === 'song' && (el.digits.offsetHeight ? el.digits : el.bigicon).getBoundingClientRect();
+  render.kind = v.kind;
+  setHTML(el.song, song != null ? `<span>${ICONS.song}${song || ''}</span>` : '');
+  setHTML(el.head, head);
+  el.app.toggleAttribute('data-head', !!head);
+  setText(el.sub, sub);
+  setHTML(el.bigicon, icon);
+  setHTML(el.after, after);
+  el.app.toggleAttribute('data-nonum', v.kind === 'song' && !digits);
+  Lost.draw(el.conn);
+  fitDigits(digits);
+  const scene = head || (v.kind === 'timer' ? 'timer' : icon ? 'cantico' + digits : v.kind === 'precount' ? 'attesa' : 'orologio');      // si anima solo se cambia davvero quello che si vede
+  if (flies) songFlies(flies, el.song.firstChild, [el.digits, el.after, el.head]);
+  else if (render.scene !== undefined && render.scene !== scene && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    el.mid.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.22,.8,.24,1)' });
+  render.scene = scene;
+}
+
+/* Secondo schermo collegato al computer: un clic per lo schermo intero, poi si vede solo il timer. */
+if (window.RUOLO !== 'ipad') {
+  const root = document.documentElement;
+  const ask = new URLSearchParams(location.search);
+  let whole = ask.get('schermo') === 'pieno';      // aperta dal programma: è già a schermo intero
+  const hint = () => { $('hint').hidden = whole || !!document.fullscreenElement || !root.requestFullscreen; };
+  const full = () => { if (!whole && !document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {}); };
+  root.classList.add('schermo'); document.title = 'Timer sul secondo schermo';
+  addEventListener('click', full);
+  document.addEventListener('fullscreenchange', hint); hint();
+  /* Ogni tanto il browser parte senza riempire lo schermo: si riapre da solo una volta, poi basta un clic. */
+  if (whole) setTimeout(() => {
+    if (innerHeight >= screen.height - 4 && innerWidth >= screen.width - 4) return;
+    if (!ask.has('riprova')) fetch('/api/schermo', { method: 'POST', body: JSON.stringify({ apri: true, id: ask.get('id'), riprova: true }) }).catch(() => {});
+    else { whole = false; hint(); }
+  }, 4000);
+  let t; addEventListener('mousemove', () => { root.classList.add('mouse'); clearTimeout(t); t = setTimeout(() => root.classList.remove('mouse'), 1500); });
+}
+
+Sync.listeners.push(render);
+Sync.connect();
+setInterval(render, 200);
+window.addEventListener('resize', () => { fitKey = ''; render(); });
+
+/* Se il programma viene aggiornato, la pagina si ricarica da sola, ma solo quando risponde da un po':
+   ricaricarsi durante il riavvio lascerebbe il dispositivo su una pagina d'errore. */
+let version = null, steady = 0;
+setInterval(async () => {
+  try {
+    const { versione } = await (await fetch('/api/ipad', { cache: 'no-store' })).json();
+    version = version || versione;
+    steady = versione !== version ? steady + 1 : 0;
+    if (steady >= 3) location.reload();
+  } catch (e) {
+    steady = 0; /* PC non raggiungibile: si continua a contare */ }
+}, 5000);
+
+/* Schermo sempre acceso, dove il browser lo permette. */
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+keepAwake();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+</script>
+</body>
+</html>

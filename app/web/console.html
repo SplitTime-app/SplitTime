@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split Time</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo-180.png">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/manuale.css">
+<link rel="stylesheet" href="/console.css">
+</head>
+<body>
+<div id="splash"><div class="mark"><span id="splashIcon"></span><b>Split Time</b></div></div>
+<header class="top">
+  <div class="where">
+    <button class="back" id="btnHome"></button>
+    <div class="brand" id="brand"></div>
+  </div>
+  <div class="links">
+    <button class="link" data-act="list" id="btnList"><span class="ic" id="listIcon"></span><span class="txt" id="listTxt"></span></button>
+    <button class="link off" id="phone" data-act="phone"><span class="ic" id="phoneIcon"></span><span class="txt">Collega telecomando</span></button>
+    <button class="link off" id="ipad" data-act="ipad"><span class="ic" id="ipadIcon"></span><span class="txt">Collega schermo</span></button>
+  </div>
+</header>
+<main id="view"></main>
+<div id="prep" hidden></div>
+<script src="/shared.js"></script>
+<script src="/manuale.js"></script>
+<script src="/console.js"></script>
+</body>
+</html>
