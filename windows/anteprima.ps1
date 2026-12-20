@@ -18,7 +18,7 @@ Start-Process "$root\uscita\Installa Split Time.exe"
 Start-Sleep 6
 Foto
 foreach ($x in 1, 2) { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Foto }
-# senza la conferma del firewall, che qui nessuno può premere
+# installa
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 500; Foto
 Start-Sleep 15; Foto
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 12; Foto

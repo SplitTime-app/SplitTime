@@ -41,6 +41,11 @@ def call(port, path, data):
         return {}
 
 
+def account():
+    """Chi sta usando il computer: serve se due account aprono il programma insieme."""
+    return f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}".lower()
+
+
 def stay_awake():
     """Finché il programma è aperto, il computer e lo schermo non vanno in sospensione."""
     import ctypes

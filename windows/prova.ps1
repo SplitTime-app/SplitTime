@@ -1,7 +1,9 @@
 # Prova vera su Windows: installa, apre piu' volte come fosse la prima, controlla le pagine, disinstalla.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$app = "$env:LOCALAPPDATA\Programs\Split Time"
+$app = "$env:ProgramFiles\Split Time"
+$vecchia = "$env:LOCALAPPDATA\Programs\Split Time"      # dove stava fino alla 1.1.1
+$icona = "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Split Time.lnk"
 $data = "$env:LOCALAPPDATA\Split Time"
 $setup = "$root\uscita\Installa Split Time.exe"
 
@@ -13,16 +15,52 @@ function Chiudi {
   Start-Sleep 3
 }
 function Installa {
-  $p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktop"' -Wait -PassThru
+  $p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktop,rete"' -Wait -PassThru
   if ($p.ExitCode) { throw "Installazione non riuscita: $($p.ExitCode)" }
 }
 
+function Aspetta($file, $testo, $secondi) {
+  foreach ($i in 1..($secondi * 2)) {
+    if ((Test-Path $file) -and (Select-String -Path $file -Pattern $testo -Quiet)) { return $true }
+    Start-Sleep -Milliseconds 500
+  }
+  return $false
+}
+
+# Una copia vecchia, di un solo account: deve sparire, ma le impostazioni restano.
+$mia = "$([Environment]::GetFolderPath('Desktop'))\Split Time.lnk"
+$voce = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SplitTime_is1'
+New-Item $vecchia, $data -ItemType Directory -Force | Out-Null
+'x' | Set-Content "$vecchia\Split Time.exe"; 'x' | Set-Content $mia; 'x' | Set-Content "$data\resta.txt"
+New-Item $voce -Force | Out-Null
 Installa
-if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Split Time.lnk")) { throw 'Manca l''icona sul Desktop' }
+foreach ($x in $vecchia, $mia, $voce) { if (Test-Path $x) { throw "La copia vecchia e' rimasta: $x" } }
+if (-not (Test-Path "$data\resta.txt")) { throw 'Le impostazioni sono andate perse' }
+if (-not (Test-Path $icona)) { throw 'Manca l''icona sul Desktop di tutti' }
+if (-not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\Split Time.lnk")) { throw 'Manca nel menu Start di tutti' }
+$regola = Get-NetFirewallRule -DisplayName 'Split Time' | Get-NetFirewallApplicationFilter
+if (@($regola).Count -ne 1 -or $regola.Program -ne "$app\Split Time.exe") { throw "Regola di rete sbagliata: $($regola.Program)" }
+
+# Un secondo account, senza essere amministratore.
+$parola = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
+New-LocalUser 'sala' -Password $parola | Out-Null
+Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'sala' -ErrorAction SilentlyContinue
+$chi = New-Object System.Management.Automation.PSCredential 'sala', $parola
+Start-Process "$app\Split Time.exe" "`"$app\avvio.py`"" -WorkingDirectory $app -Credential $chi -LoadUserProfile -UseNewEnvironment
+$suo = 'C:\Users\sala\AppData\Local\Split Time'
+$ok = Aspetta "$suo\avvio.txt" 'finestra aperta' 90
+if (Test-Path "$suo\avvio.txt") { Get-Content "$suo\avvio.txt" }
+if (-not $ok) { throw 'Nel secondo account il programma non si apre' }
+Write-Host 'Secondo account: si apre'
+Start-Process $icona      # e intanto lo apre anche il primo
+if (-not (Aspetta "$data\avvio.txt" 'aperto in un altro account' 30)) { throw 'Non avvisa che e'' aperto in un altro account' }
+Write-Host 'Due account insieme: avvisa'
+Chiudi
+
 foreach ($n in 1..5) {
   Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
   $start = Get-Date
-  Start-Process "$([Environment]::GetFolderPath('Desktop'))\Split Time.lnk"
+  Start-Process $icona
   $ok = $false
   foreach ($i in 1..180) {
     if ((Test-Path "$data\avvio.txt") -and (Select-String -Path "$data\avvio.txt" -Pattern 'finestra aperta' -Quiet)) { $ok = $true; break }
@@ -38,7 +76,7 @@ foreach ($n in 1..5) {
     }
     Write-Host (Invoke-WebRequest 'http://localhost:8080/api/schermi' -UseBasicParsing).Content
     Write-Host (Invoke-WebRequest 'http://localhost:8080/api/versione' -UseBasicParsing).Content
-    Start-Process "$([Environment]::GetFolderPath('Desktop'))\Split Time.lnk"      # doppio clic di troppo
+    Start-Process $icona      # doppio clic di troppo
     Start-Sleep 8
     if (-not (Select-String -Path "$data\avvio.txt" -Pattern 'era gi' -Quiet)) { throw 'Il secondo doppio clic non e'' stato riconosciuto' }
   }
@@ -50,4 +88,7 @@ Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wa
 Start-Sleep 5
 Chiudi
 if (Test-Path "$app\Split Time.exe") { throw 'La disinstallazione non ha tolto il programma' }
+if (Test-Path $icona) { throw 'E'' rimasta l''icona sul Desktop' }
+foreach ($x in $data, $suo) { if (Test-Path $x) { throw "Sono rimaste le impostazioni: $x" } }
+if (Get-NetFirewallRule -DisplayName 'Split Time' -ErrorAction SilentlyContinue) { throw 'E'' rimasta la regola di rete' }
 Write-Host 'Tutto a posto.'

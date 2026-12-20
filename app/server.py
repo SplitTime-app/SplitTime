@@ -426,6 +426,10 @@ class Handler(BaseHTTPRequestHandler):
                 error = Monitors.choose(key, bool(data.get("apri")))
             return self.send_json({"error": error} if error else {"ok": True})
         if path == "/api/apri":
+            if INSTALLED and isinstance(data, dict) and data.get("account"):
+                import windows
+                if data["account"] != windows.account():      # la finestra si aprirebbe nell'altro account, dove non la vede
+                    return self.send_json({"fatto": "altro account"})
             return self.send_json({"fatto": Life.open()})
         if path == "/api/aggiorna" and Life.updates:
             return self.send_json(Life.updates.check())
@@ -642,6 +646,19 @@ class Server(ThreadingHTTPServer):
         super().server_bind()
 
 
+class OtherAccount(Exception):
+    """Split Time è aperto in un altro account di questo computer."""
+
+
+def not_a_start():
+    """Il programma era già aperto: per una versione scaricata non conta come tentativo."""
+    mine = os.environ.get("SPLITTIME_VERSIONE_SCARICATA")
+    if mine:
+        from aggiorna import Updates
+        tries = Updates(DATA_DIR, dict, busy)
+        tries.trials({mine: max(0, tries.trials().get(mine, 0) - 1)})
+
+
 def reserve():
     """Prende la porta. Se è occupata può essere una copia che si sta chiudendo: si aspetta qualche secondo.
     Restituisce None se Split Time è già aperto."""
@@ -651,7 +668,10 @@ def reserve():
         except OSError:
             if INSTALLED:
                 import windows
-                if windows.call(PORT, "/api/apri", {}).get("fatto") == "aperto":
+                done = windows.call(PORT, "/api/apri", {"account": windows.account()}).get("fatto")
+                if done == "altro account":
+                    raise OtherAccount
+                if done == "aperto":
                     return None
             if attempt == (39 if INSTALLED else 0):
                 raise
@@ -667,6 +687,12 @@ def main():
         Life.show = staticmethod(lambda attempt=0: webbrowser.open(f"http://localhost:{PORT}/"))
     try:
         httpd = Life.httpd = reserve()
+    except OtherAccount:
+        not_a_start()
+        journal("aperto in un altro account")
+        if WINDOWS_APP:
+            windows.message("Split Time è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.")
+        return
     except OSError:
         if WINDOWS_APP:
             journal("porta occupata")
@@ -675,11 +701,7 @@ def main():
         Life.show()
         return
     if httpd is None:
-        mine = os.environ.get("SPLITTIME_VERSIONE_SCARICATA")
-        if mine:      # non era un vero avvio: non conta come tentativo
-            from aggiorna import Updates
-            tries = Updates(DATA_DIR, dict, busy)
-            tries.trials({mine: max(0, tries.trials().get(mine, 0) - 1)})
+        not_a_start()
         return journal("era già aperto")
     quiet = "--no-browser" in sys.argv
     if INSTALLED:

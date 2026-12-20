@@ -1,4 +1,5 @@
-﻿; Programma di installazione di Split Time (Inno Setup 6). Non serve essere amministratori.
+﻿; Programma di installazione di Split Time (Inno Setup 6). Vale per tutti gli account del computer, quindi serve l'amministratore.
+; Impostazioni e aggiornamenti restano separati, nella cartella personale di ogni account.
 #ifndef Versione
   #define Versione "0.0.0"
 #endif
@@ -11,11 +12,13 @@ AppVersion={#Versione}
 AppVerName={#Nome} {#Versione}
 AppPublisher={#Nome}
 VersionInfoVersion={#Versione}
-DefaultDirName={localappdata}\Programs\{#Nome}
+DefaultDirName={autopf}\{#Nome}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
+UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\uscita
 OutputBaseFilename=Installa Split Time
@@ -53,16 +56,15 @@ SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di quest
 WizardInstalling=Installo Split Time
 InstallingLabel=Ancora un attimo.
 FinishedHeadingLabel=Split Time è pronto
-FinishedLabel=Lo trovi sul Desktop e nel menu Start.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
-FinishedLabelNoIcons=Lo trovi nel menu Start.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
+FinishedLabel=Lo trovi sul Desktop e nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
+FinishedLabelNoIcons=Lo trovi nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
 ClickFinish=
 
 [Tasks]
 Name: "desktop"; Description: "Metti l'icona sul Desktop"
-Name: "rete"; Description: "Permetti a tablet e telefono di collegarsi (Windows chiederà una conferma)"; Check: MancaRegola
+Name: "rete"; Description: "Permetti a tablet e telefono di collegarsi"
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\app"
 
 [Files]
@@ -73,12 +75,10 @@ Source: "..\programma\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; Tasks: desktop
 
-[Registry]
-; voce lasciata dalla versione 1.0
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\SplitTime"; Flags: deletekey dontcreatekey
-
 [Run]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nome}"" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any program=""{app}\{#Nome}.exe"""; Verb: runas; Flags: shellexec waituntilterminated runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
+; prima si toglie la regola vecchia, che vale solo per la cartella di prima
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#Nome}"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nome}"" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any program=""{app}\{#Nome}.exe"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
 Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; Description: "Apri Split Time"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
@@ -86,7 +86,6 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{#Nome}.exe"""; Flags: 
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"
-Type: filesandordirs; Name: "{localappdata}\{#Nome}"
 
 [Code]
 { Una riga della pagina «Come funziona»: icona, titolo e spiegazione. }
@@ -136,9 +135,40 @@ begin
   if Exec(ExpandConstant('{sys}\') + Programma, Parametri, '', SW_HIDE, ewWaitUntilTerminated, R) then Result := R else Result := -1;
 end;
 
-function MancaRegola: Boolean;
+{ Passa tutti gli account del computer. Vecchie = True toglie le copie che valevano per un solo account,
+  lasciando le impostazioni; False toglie le impostazioni, quando si disinstalla. }
+procedure PulisciAccount(Vecchie: Boolean);
+var
+  Account: TArrayOfString;
+  I: Integer;
+  Elenco, Casa, Voci: String;
 begin
-  Result := Esegui('netsh.exe', 'advfirewall firewall show rule name="Split Time"') <> 0;
+  Elenco := 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList';
+  if not RegGetSubkeyNames(HKLM, Elenco, Account) then Exit;
+  for I := 0 to GetArrayLength(Account) - 1 do begin
+    if (Pos('S-1-5-21-', Account[I]) <> 1) and (Pos('S-1-12-1-', Account[I]) <> 1) then Continue;
+    if not RegQueryStringValue(HKLM, Elenco + '\' + Account[I], 'ProfileImagePath', Casa) then Continue;
+    StringChangeEx(Casa, '%SystemDrive%', ExpandConstant('{sd}'), True);
+    if (Length(Casa) < 4) or not DirExists(Casa) then Continue;
+    if Vecchie then begin
+      DelTree(Casa + '\AppData\Local\Programs\Split Time', True, True, True);
+      DeleteFile(Casa + '\Desktop\Split Time.lnk');
+      DeleteFile(Casa + '\OneDrive\Desktop\Split Time.lnk');
+      DeleteFile(Casa + '\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Split Time.lnk');
+      Voci := Account[I] + '\Software\Microsoft\Windows\CurrentVersion\Uninstall\SplitTime';
+      RegDeleteKeyIncludingSubkeys(HKEY_USERS, Voci);
+      RegDeleteKeyIncludingSubkeys(HKEY_USERS, Voci + '_is1');
+    end else
+      DelTree(Casa + '\AppData\Local\Split Time', True, True, True);
+  end;
+end;
+
+procedure CurStepChanged(Passo: TSetupStep);
+begin
+  if Passo = ssInstall then begin
+    PulisciAccount(True);
+    DeleteFile(ExpandConstant('{userdesktop}\Split Time.lnk'));
+  end;
 end;
 
 function Aperto: Boolean;
@@ -165,8 +195,9 @@ begin
 end;
 
 procedure CurUninstallStepChanged(Passo: TUninstallStep);
-var R: Integer;
 begin
-  if (Passo = usPostUninstall) and not UninstallSilent and not MancaRegola then
-    ShellExec('runas', ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="Split Time"', '', SW_HIDE, ewWaitUntilTerminated, R);
+  if Passo = usPostUninstall then begin
+    Esegui('netsh.exe', 'advfirewall firewall delete rule name="Split Time"');
+    PulisciAccount(False);
+  end;
 end;
