@@ -36,11 +36,18 @@ CloseApplications=no
 [Languages]
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 
+[LangOptions]
+DialogFontName=Segoe UI
+DialogFontSize=9
+WelcomeFontName=Segoe UI
+WelcomeFontSize=15
+
 [Messages]
+ClickNext=
 SetupWindowTitle=Installazione di %1
 WelcomeLabel1=Benvenuto in Split Time
 WelcomeLabel2=Il timer per le adunanze, semplice da usare.%n%nLo comandi da questo computer e il tempo si vede sul podio, su un tablet o su un secondo schermo.%n%nFunziona anche senza internet. Ci vuole meno di un minuto.
-WizardSelectTasks=Ultime due scelte
+WizardSelectTasks=Ultime scelte
 SelectTasksDesc=Vanno bene già così: premi Installa.
 SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
 WizardInstalling=Installo Split Time
@@ -114,6 +121,8 @@ end;
 procedure InitializeWizard;
 var P: TWizardPage;
 begin
+  WizardForm.WelcomeLabel2.Font.Size := 10;
+  WizardForm.FinishedLabel.Font.Size := 10;
   P := CreateCustomPage(wpWelcome, 'Come funziona', 'In quattro passi, uguali a ogni adunanza.');
   Riga(P, 0, 'steps', 'Prepari il programma', 'Scegli l''adunanza e scrivi i minuti delle parti. Oppure usi un timer semplice, o un programma tutto tuo.');
   Riga(P, 1, 'screen', 'Colleghi lo schermo', 'Un tablet sulla stessa rete o un monitor con il cavo: mostra il tempo a chi parla.');
@@ -135,6 +144,12 @@ end;
 function Aperto: Boolean;
 begin
   Result := Esegui('cmd.exe', '/c tasklist /FI "IMAGENAME eq Split Time.exe" /NH | find /I "Split Time.exe"') = 0;
+end;
+
+{ Dopo le scelte non c'è altro da confermare: il tasto dice già cosa succede. }
+procedure CurPageChanged(Pagina: Integer);
+begin
+  if Pagina = wpSelectTasks then WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

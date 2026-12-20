@@ -22,7 +22,7 @@ def open_window(browser, port, data_dir, attempt=0):
     if browser:
         try:
             subprocess.Popen([browser, f"--app={url}", f"--user-data-dir={os.path.join(data_dir, 'finestra' + (str(attempt + 1) if attempt else ''))}", "--no-first-run",
-                              "--no-default-browser-check", "--disable-sync", "--start-maximized"],
+                              "--no-default-browser-check", "--disable-sync", "--disable-features=Translate", "--start-maximized"],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return
         except OSError:
