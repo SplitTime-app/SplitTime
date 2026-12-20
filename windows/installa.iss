@@ -23,12 +23,32 @@ SetupIconFile=logo.ico
 UninstallDisplayIcon={app}\logo.ico
 UninstallDisplayName={#Nome}
 WizardStyle=modern
+WizardSizePercent=110,105
+DisableWelcomePage=no
+DisableReadyPage=yes
+ShowLanguageDialog=no
+WizardImageFile=immagini\lato-100.bmp,immagini\lato-150.bmp,immagini\lato-200.bmp
+WizardSmallImageFile=immagini\logo-100.bmp,immagini\logo-150.bmp,immagini\logo-200.bmp
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 
 [Languages]
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+
+[Messages]
+SetupWindowTitle=Installazione di %1
+WelcomeLabel1=Benvenuto in Split Time
+WelcomeLabel2=Il timer per le adunanze, semplice da usare.%n%nLo comandi da questo computer e il tempo si vede sul podio, su un tablet o su un secondo schermo.%n%nFunziona anche senza internet. Ci vuole meno di un minuto.
+WizardSelectTasks=Ultime due scelte
+SelectTasksDesc=Vanno bene già così: premi Installa.
+SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
+WizardInstalling=Installo Split Time
+InstallingLabel=Ancora un attimo.
+FinishedHeadingLabel=Split Time è pronto
+FinishedLabel=Lo trovi sul Desktop e nel menu Start.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
+FinishedLabelNoIcons=Lo trovi nel menu Start.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
+ClickFinish=
 
 [Tasks]
 Name: "desktop"; Description: "Metti l'icona sul Desktop"
@@ -39,6 +59,7 @@ Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\app"
 
 [Files]
+Source: "immagini\*"; Excludes: "lato-*,logo-*"; Flags: dontcopy
 Source: "..\programma\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -61,6 +82,45 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{localappdata}\{#Nome}"
 
 [Code]
+{ Una riga della pagina «Come funziona»: icona, titolo e spiegazione. }
+procedure Riga(Pagina: TWizardPage; N: Integer; Icona, Titolo, Testo: String);
+var
+  Immagine: TBitmapImage;
+  T, D: TNewStaticText;
+  Su, Sinistra: Integer;
+  Misura: String;
+begin
+  if ScaleX(100) >= 180 then Misura := '-200.bmp' else if ScaleX(100) >= 130 then Misura := '-150.bmp' else Misura := '-100.bmp';
+  ExtractTemporaryFile(Icona + Misura);
+  Su := ScaleY(4) + N * ScaleY(58);
+  Sinistra := ScaleX(56);
+  Immagine := TBitmapImage.Create(Pagina);
+  Immagine.Parent := Pagina.Surface;
+  Immagine.SetBounds(0, Su, ScaleX(40), ScaleX(40));
+  Immagine.Stretch := True;
+  Immagine.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + Icona + Misura);
+  T := TNewStaticText.Create(Pagina);
+  T.Parent := Pagina.Surface;
+  T.Left := Sinistra; T.Top := Su;
+  T.Font.Style := [fsBold];
+  T.Caption := Titolo;
+  D := TNewStaticText.Create(Pagina);
+  D.Parent := Pagina.Surface;
+  D.AutoSize := False; D.WordWrap := True;
+  D.SetBounds(Sinistra, Su + ScaleY(17), Pagina.SurfaceWidth - Sinistra, ScaleY(34));
+  D.Caption := Testo;
+end;
+
+procedure InitializeWizard;
+var P: TWizardPage;
+begin
+  P := CreateCustomPage(wpWelcome, 'Come funziona', 'In quattro passi, uguali a ogni adunanza.');
+  Riga(P, 0, 'steps', 'Prepari il programma', 'Scegli l''adunanza e scrivi i minuti delle parti. Oppure usi un timer semplice, o un programma tutto tuo.');
+  Riga(P, 1, 'screen', 'Colleghi lo schermo', 'Un tablet sulla stessa rete o un monitor con il cavo: mostra il tempo a chi parla.');
+  Riga(P, 2, 'timer', 'Premi Avvia e vai avanti', 'Verde, giallo, rosso: si capisce a colpo d''occhio. Se c''è ritardo, lo studio si accorcia da solo.');
+  Riga(P, 3, 'remote', 'Se vuoi, usi il telefono', 'Diventa un telecomando: avvii e fermi il tempo da dove sei.');
+end;
+
 function Esegui(Programma, Parametri: String): Integer;
 var R: Integer;
 begin

@@ -1,0 +1,25 @@
+# Solo sul ramo «installatore»: fotografa le schermate e le mette nel ramo «foto».
+name: Anteprima
+on:
+  push:
+    branches: [installatore]
+permissions:
+  contents: write
+jobs:
+  foto:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./windows/crea.ps1
+      - shell: powershell
+        run: ./windows/anteprima.ps1
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cd foto
+          git init -q -b foto; git add -A
+          git -c user.name=SplitTime-app -c user.email=371485541+SplitTime-app@users.noreply.github.com commit -qm foto
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" foto
+          exit $LASTEXITCODE
