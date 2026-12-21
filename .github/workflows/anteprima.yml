@@ -16,8 +16,8 @@ jobs:
       - shell: pwsh
         run: |
           New-Item foto -ItemType Directory -Force | Out-Null
-          ./windows/prova.ps1 *>&1 | Tee-Object foto/prova.txt
-          if (-not $?) { exit 1 }
+          try { ./windows/prova.ps1 *>&1 | Tee-Object foto/prova.txt }
+          catch { "ERRORE: $_" | Out-File foto/errore.txt; Get-Content "$env:TEMP/finestre.json" -ErrorAction SilentlyContinue | Out-File -Append foto/errore.txt; throw }
           Get-Content "$env:LOCALAPPDATA/SplitTime/avvio.txt" -ErrorAction SilentlyContinue | Out-File foto/avvio.txt
       - shell: powershell
         run: ./windows/anteprima.ps1
