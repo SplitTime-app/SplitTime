@@ -1,15 +1,18 @@
 # Prova vera su Windows: installa, apre piu' volte come fosse la prima, controlla le pagine, disinstalla.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$app = "$env:ProgramFiles\Split Time"
+$app = "$env:ProgramFiles\SplitTime"
+$prima = "$env:ProgramFiles\Split Time"      # 1.1.2, col nome staccato
 $vecchia = "$env:LOCALAPPDATA\Programs\Split Time"      # dove stava fino alla 1.1.1
-$icona = "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Split Time.lnk"
-$data = "$env:LOCALAPPDATA\Split Time"
-$setup = "$root\uscita\Installa Split Time.exe"
+$icona = "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\SplitTime.lnk"
+$iconaPrima = "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\Split Time.lnk"
+$data = "$env:LOCALAPPDATA\SplitTime"
+$dataPrima = "$env:LOCALAPPDATA\Split Time"
+$setup = "$root\uscita\Installa SplitTime.exe"
 
 function Chiudi {
   $ErrorActionPreference = 'Continue'
-  taskkill /F /T /IM 'Split Time.exe' 2>&1 | Out-Null
+  taskkill /F /T /IM 'SplitTime.exe' 2>&1 | Out-Null
   taskkill /F /T /IM msedge.exe 2>&1 | Out-Null
   $global:LASTEXITCODE = 0
   Start-Sleep 3
@@ -30,24 +33,28 @@ function Aspetta($file, $testo, $secondi) {
 # Una copia vecchia, di un solo account: deve sparire, ma le impostazioni restano.
 $mia = "$([Environment]::GetFolderPath('Desktop'))\Split Time.lnk"
 $voce = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SplitTime_is1'
-New-Item $vecchia, $data -ItemType Directory -Force | Out-Null
-'x' | Set-Content "$vecchia\Split Time.exe"; 'x' | Set-Content $mia; 'x' | Set-Content "$data\resta.txt"
+# E una 1.1.2, col nome staccato: le impostazioni passano al nome nuovo.
+New-Item $vecchia, $dataPrima, $prima -ItemType Directory -Force | Out-Null
+'x' | Set-Content "$vecchia\Split Time.exe"; 'x' | Set-Content $mia; 'x' | Set-Content "$dataPrima\resta.txt"
+'x' | Set-Content "$prima\Split Time.exe"; 'x' | Set-Content $iconaPrima
+New-NetFirewallRule -DisplayName 'Split Time' -Direction Inbound -Action Allow -Program "$prima\Split Time.exe" | Out-Null
 New-Item $voce -Force | Out-Null
 Installa
-foreach ($x in $vecchia, $mia, $voce) { if (Test-Path $x) { throw "La copia vecchia e' rimasta: $x" } }
+if (Get-NetFirewallRule -DisplayName 'Split Time' -ErrorAction SilentlyContinue) { throw 'E'' rimasta la regola di rete col nome vecchio' }
+foreach ($x in $vecchia, $mia, $voce, $prima, $iconaPrima, $dataPrima) { if (Test-Path $x) { throw "La copia vecchia e' rimasta: $x" } }
 if (-not (Test-Path "$data\resta.txt")) { throw 'Le impostazioni sono andate perse' }
 if (-not (Test-Path $icona)) { throw 'Manca l''icona sul Desktop di tutti' }
-if (-not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\Split Time.lnk")) { throw 'Manca nel menu Start di tutti' }
-$regola = Get-NetFirewallRule -DisplayName 'Split Time' | Get-NetFirewallApplicationFilter
-if (@($regola).Count -ne 1 -or $regola.Program -ne "$app\Split Time.exe") { throw "Regola di rete sbagliata: $($regola.Program)" }
+if (-not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\SplitTime.lnk")) { throw 'Manca nel menu Start di tutti' }
+$regola = Get-NetFirewallRule -DisplayName 'SplitTime' | Get-NetFirewallApplicationFilter
+if (@($regola).Count -ne 1 -or $regola.Program -ne "$app\SplitTime.exe") { throw "Regola di rete sbagliata: $($regola.Program)" }
 
 # Un secondo account, senza essere amministratore.
 $parola = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
 New-LocalUser 'sala' -Password $parola | Out-Null
 Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'sala' -ErrorAction SilentlyContinue
 $chi = New-Object System.Management.Automation.PSCredential 'sala', $parola
-Start-Process "$app\Split Time.exe" "`"$app\avvio.py`"" -WorkingDirectory $app -Credential $chi -LoadUserProfile -UseNewEnvironment
-$suo = 'C:\Users\sala\AppData\Local\Split Time'
+Start-Process "$app\SplitTime.exe" "`"$app\avvio.py`"" -WorkingDirectory $app -Credential $chi -LoadUserProfile -UseNewEnvironment
+$suo = 'C:\Users\sala\AppData\Local\SplitTime'
 $ok = Aspetta "$suo\avvio.txt" 'finestra aperta' 90
 if (Test-Path "$suo\avvio.txt") { Get-Content "$suo\avvio.txt" }
 if (-not $ok) { throw 'Nel secondo account il programma non si apre' }
@@ -83,12 +90,12 @@ foreach ($n in 1..5) {
   if ($n -lt 5) { Chiudi }
 }
 Installa      # sopra, con il programma aperto
-if (Get-Process 'Split Time' -ErrorAction SilentlyContinue) { throw 'La reinstallazione non ha chiuso il programma' }
+if (Get-Process 'SplitTime' -ErrorAction SilentlyContinue) { throw 'La reinstallazione non ha chiuso il programma' }
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
 Start-Sleep 5
 Chiudi
-if (Test-Path "$app\Split Time.exe") { throw 'La disinstallazione non ha tolto il programma' }
+if (Test-Path "$app\SplitTime.exe") { throw 'La disinstallazione non ha tolto il programma' }
 if (Test-Path $icona) { throw 'E'' rimasta l''icona sul Desktop' }
 foreach ($x in $data, $suo) { if (Test-Path $x) { throw "Sono rimaste le impostazioni: $x" } }
-if (Get-NetFirewallRule -DisplayName 'Split Time' -ErrorAction SilentlyContinue) { throw 'E'' rimasta la regola di rete' }
+if (Get-NetFirewallRule -DisplayName 'SplitTime' -ErrorAction SilentlyContinue) { throw 'E'' rimasta la regola di rete' }
 Write-Host 'Tutto a posto.'

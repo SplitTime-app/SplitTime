@@ -1,4 +1,4 @@
-"""Split Time - avvio. È l'unica parte che non si aggiorna da sola: sceglie la versione più recente che funziona e la fa partire.
+"""SplitTime - avvio. È l'unica parte che non si aggiorna da sola: sceglie la versione più recente che funziona e la fa partire.
 
 Una versione scaricata che non parte per due volte viene messa da parte e si torna a quella di prima."""
 import json
@@ -9,7 +9,7 @@ import traceback
 
 BASE = 1      # cambia solo quando serve reinstallare il programma a mano
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.environ.get("SPLITTIME_DATI") or os.path.join(os.environ.get("LOCALAPPDATA") or HERE, "Split Time")
+DATA = os.environ.get("SPLITTIME_DATI") or os.path.join(os.environ.get("LOCALAPPDATA") or HERE, "SplitTime")
 UPDATES = os.path.join(DATA, "aggiornamenti")
 TRIALS = os.path.join(UPDATES, "prove.json")
 LOG = os.path.join(DATA, "avvio.txt")
@@ -99,4 +99,4 @@ if __name__ == "__main__":
         if os.name != "nt":
             raise
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, f"Split Time non è riuscito a partire.\n\n{e}\n\nI dettagli sono nel file:\n{LOG}", "Split Time", 0x50010)
+        ctypes.windll.user32.MessageBoxW(None, f"SplitTime non è riuscito a partire.\n\n{e}\n\nI dettagli sono nel file:\n{LOG}", "SplitTime", 0x50010)

@@ -527,3 +527,25 @@ dialog.connect { display: flex; flex-direction: column; overflow: hidden; } dial
 }
 @media (max-height: 540px) { .hero { display: none; } .picks .scene { display: none; } .pick { padding: 9px 8px; } .pick b { margin-top: 0; } .connect h2 { font-size: 17px; margin-bottom: 9px; } .connect-body > p { margin: -4px 0 4px; font-size: 13px; } .how { padding-top: 10px; } .dlg-foot .btn { min-height: 44px; } .connect .dlg-foot { margin-top: 10px; } dialog.connect { padding-top: 13px; border-radius: 22px; } }
 @media (max-height: 400px) { .how { grid-template-columns: 96px minmax(0, 1fr); font-size: 13px; } .steps { gap: 5px; } }
+
+/* ---------- icona a scelta nel programma personalizzato ---------- */
+#prep .mine > .pickicon { grid-column: 2; }
+.pickicon { position: relative; width: 34px; height: 34px; border-radius: 22%; transition: transform .35s var(--spring); } .pickicon .tile { width: 100%; height: 100%; }
+.pickicon::after { content: ''; position: absolute; inset: -4px; border-radius: 30%; box-shadow: 0 0 0 2px var(--accent); opacity: 0; transition: opacity .2s; }
+.pickicon:hover { transform: scale(1.08); } .pickicon:active { transform: scale(.94); } .pickicon:focus-visible::after { opacity: 1; }
+@media (max-width: 699px) { .pickicon { width: 28px; height: 28px; } }
+dialog.iconpick { width: min(420px, calc(100% - 24px)); }
+.icons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 8px 0 0; }
+.icons button { display: grid; place-items: center; aspect-ratio: 1; border-radius: 18px; transition: background-color .2s, transform .35s var(--spring), box-shadow .2s; }
+.icons button:hover { background: var(--hover); transform: translateY(-2px); } .icons button:active { transform: scale(.94); }
+.icons button.sel { background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.icons .tile { width: 48px; height: 48px; }
+
+/* ---------- novità dopo un aggiornamento ---------- */
+dialog.newsbox { width: min(460px, calc(100% - 24px)); } dialog.newsbox h2 { margin-bottom: 18px; }
+.news { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; text-align: left; }
+.news li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.4; animation: rise .55s calc(var(--i) * 90ms + .25s) var(--ease) backwards; }
+.news svg { flex: none; width: 24px; height: 24px; padding: 5px; margin-top: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); stroke-width: 5; }
+.whatsnew { margin-top: 18px; text-align: left; } .whatsnew summary { cursor: pointer; color: var(--accent-text); font-weight: 600; font-size: 15px; text-align: center; list-style: none; } .whatsnew summary::-webkit-details-marker { display: none; }
+.whatsnew .news { margin-top: 14px; gap: 10px; } .whatsnew .news li { font-size: 15px; animation: none; }
+@media (prefers-reduced-motion: reduce) { .news li { animation: none; } }

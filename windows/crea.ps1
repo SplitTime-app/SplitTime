@@ -1,4 +1,4 @@
-# Crea «Installa Split Time.exe»: Python originale (firmato da python.org) piu' i file di Split Time.
+# Crea «Installa SplitTime.exe»: Python originale (firmato da python.org) piu' i file di SplitTime.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $python = '3.12.10'
@@ -11,7 +11,7 @@ Invoke-WebRequest "https://www.python.org/ftp/python/$python/python-$python-embe
 Expand-Archive $zip "$root\programma"
 $signature = Get-AuthenticodeSignature "$root\programma\pythonw.exe"
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') { throw 'Python non ha la firma attesa' }
-Rename-Item "$root\programma\pythonw.exe" 'Split Time.exe'
+Rename-Item "$root\programma\pythonw.exe" 'SplitTime.exe'
 Remove-Item "$root\programma\python.exe"
 Copy-Item "$root\avvio.py", "$root\windows\logo.ico" "$root\programma"
 Copy-Item "$root\app" "$root\programma\app" -Recurse
@@ -21,4 +21,4 @@ $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if (-not (Test-Path $iscc)) { throw 'Inno Setup non trovato' } }
 & $iscc /Qp "/DVersione=$version" "$root\windows\installa.iss"
 if ($LASTEXITCODE) { throw 'La creazione del programma di installazione non e'' riuscita' }
-Write-Host "Creato Split Time $version"
+Write-Host "Creato SplitTime $version"

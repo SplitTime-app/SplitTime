@@ -1,7 +1,7 @@
-"""Split Time - aggiornamenti automatici.
+"""SplitTime - aggiornamenti automatici.
 
 Con internet controlla se c'è una versione nuova, la scarica in sottofondo e la prepara: parte all'apertura successiva.
-Senza internet non succede niente. Si accettano solo pacchetti firmati con la chiave di Split Time."""
+Senza internet non succede niente. Si accettano solo pacchetti firmati con la chiave di SplitTime."""
 import hashlib
 import io
 import json
@@ -16,6 +16,10 @@ import urllib.request
 import zipfile
 
 from versione import VERSIONE
+try:
+    from versione import NOVITA
+except ImportError:      # versioni di prima
+    NOVITA = []
 
 HOME = os.environ.get("SPLITTIME_AGGIORNAMENTI") or "https://github.com/SplitTime-app/SplitTime/releases"
 CHANNELS = {"tutti": HOME + "/latest/download/", "prova": HOME + "/download/prova/"}
@@ -33,7 +37,7 @@ def number(version):
 
 
 def signed(data, signature, key=KEY):
-    """True se la firma è stata fatta con la chiave di Split Time."""
+    """True se la firma è stata fatta con la chiave di SplitTime."""
     size = (key.bit_length() + 7) // 8
     if len(signature) != size:
         return False
@@ -71,7 +75,7 @@ class Updates:
         self.guard = threading.Lock()
 
     def info(self):
-        return {"versione": VERSIONE, "stato": self.state, "nuova": self.next, "prova": self.settings().get("canale") == "prova"}
+        return {"versione": VERSIONE, "stato": self.state, "nuova": self.next, "prova": self.settings().get("canale") == "prova", "novita": NOVITA}
 
     def trials(self, change=None):
         path = os.path.join(self.folder, "prove.json")

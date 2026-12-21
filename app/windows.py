@@ -1,11 +1,11 @@
-"""Split Time - quello che serve solo al programma installato su Windows."""
+"""SplitTime - quello che serve solo al programma installato su Windows."""
 import json
 import os
 import subprocess
 import urllib.request
 import webbrowser
 
-NAME = "Split Time"
+NAME = "SplitTime"
 
 
 def message(text, error=False, ask=False):
@@ -31,7 +31,7 @@ def open_window(browser, port, data_dir, attempt=0):
 
 
 def call(port, path, data):
-    """Parla con la copia già aperta. Risponde {} se sulla porta non c'è Split Time."""
+    """Parla con la copia già aperta. Risponde {} se sulla porta non c'è SplitTime."""
     request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", json.dumps(data).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=4) as r:

@@ -14,7 +14,7 @@ function Foto {
 $shell = New-Object -ComObject WScript.Shell
 $shell.SendKeys('^{ESC}'); Start-Sleep 1; $shell.SendKeys('{ESC}')
 $shell = New-Object -ComObject Shell.Application; $shell.MinimizeAll()
-Start-Process "$root\uscita\Installa Split Time.exe"
+Start-Process "$root\uscita\Installa SplitTime.exe"
 Start-Sleep 6
 Foto
 foreach ($x in 1, 2) { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Foto }

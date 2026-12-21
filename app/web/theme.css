@@ -50,6 +50,7 @@ input { -webkit-user-select: text; user-select: text; }
 .tile.remote { --tc: #3a7d6e; }
 .tile.screen { --tc: #4f5f86; }
 .tile.guest { --tc: #496da6; }
+.tile.gem { --tc: var(--tesori); } .tile.wheat { --tc: var(--efficaci); } .tile.sheep { --tc: var(--vita); }
 
 /* ---------- interruttore ---------- */
 .option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 15px; line-height: 1.3; text-align: left; color: var(--muted); cursor: pointer; }

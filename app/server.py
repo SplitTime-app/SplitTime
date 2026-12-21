@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split Time - motore locale.
+"""SplitTime - motore locale.
 
 Serve la console (PC) e la vista per l'iPad sulla rete locale e passa i
 comandi in tempo reale. Non usa internet. Avvio:  python3 server.py
@@ -647,7 +647,7 @@ class Server(ThreadingHTTPServer):
 
 
 class OtherAccount(Exception):
-    """Split Time è aperto in un altro account di questo computer."""
+    """SplitTime è aperto in un altro account di questo computer."""
 
 
 def not_a_start():
@@ -661,7 +661,7 @@ def not_a_start():
 
 def reserve():
     """Prende la porta. Se è occupata può essere una copia che si sta chiudendo: si aspetta qualche secondo.
-    Restituisce None se Split Time è già aperto."""
+    Restituisce None se SplitTime è già aperto."""
     for attempt in range(40 if INSTALLED else 1):
         try:
             return Server((os.environ.get("TIMER_HOST", "0.0.0.0"), PORT), Handler)
@@ -691,12 +691,12 @@ def main():
         not_a_start()
         journal("aperto in un altro account")
         if WINDOWS_APP:
-            windows.message("Split Time è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.")
+            windows.message("SplitTime è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.")
         return
     except OSError:
         if WINDOWS_APP:
             journal("porta occupata")
-            return windows.message(f"Un altro programma sta usando la porta {PORT}, quindi Split Time non può partire.\n\nChiudi l'altro programma o riavvia il computer, poi riprova.", error=True)
+            return windows.message(f"Un altro programma sta usando la porta {PORT}, quindi SplitTime non può partire.\n\nChiudi l'altro programma o riavvia il computer, poi riprova.", error=True)
         print(f"La porta {PORT} è già in uso: forse il timer è già aperto.")
         Life.show()
         return
@@ -735,7 +735,7 @@ def main():
 def welcome():
     ip, host = local_ip(), local_hostname()
     print("=" * 60)
-    print("  SPLIT TIME - in funzione")
+    print("  SPLITTIME - in funzione")
     print(f"  Console (questo computer):  http://localhost:{PORT}/")
     print(f"  Timer sul podio:  http://{host}:{PORT}/timer")
     print(f"     oppure  http://{ip}:{PORT}/timer")

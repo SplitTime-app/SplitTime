@@ -1,9 +1,11 @@
-﻿; Programma di installazione di Split Time (Inno Setup 6). Vale per tutti gli account del computer, quindi serve l'amministratore.
+﻿; Programma di installazione di SplitTime (Inno Setup 6). Vale per tutti gli account del computer, quindi serve l'amministratore.
 ; Impostazioni e aggiornamenti restano separati, nella cartella personale di ogni account.
 #ifndef Versione
   #define Versione "0.0.0"
 #endif
-#define Nome "Split Time"
+#define Nome "SplitTime"
+; nome usato fino alla 1.1.2: le cose vecchie si tolgono
+#define Vecchio "Split Time"
 
 [Setup]
 AppId=SplitTime
@@ -14,6 +16,7 @@ AppPublisher={#Nome}
 VersionInfoVersion={#Versione}
 DefaultDirName={autopf}\{#Nome}
 DisableDirPage=yes
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 UsedUserAreasWarning=no
@@ -21,7 +24,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\uscita
-OutputBaseFilename=Installa Split Time
+OutputBaseFilename=Installa SplitTime
 SetupIconFile=logo.ico
 UninstallDisplayIcon={app}\logo.ico
 UninstallDisplayName={#Nome}
@@ -48,14 +51,14 @@ WelcomeFontSize=15
 [Messages]
 ClickNext=
 SetupWindowTitle=Installazione di %1
-WelcomeLabel1=Benvenuto in Split Time
+WelcomeLabel1=Benvenuto in SplitTime
 WelcomeLabel2=Il timer per le adunanze, semplice da usare.%n%nLo comandi da questo computer e il tempo si vede sul podio, su un tablet o su un secondo schermo.%n%nFunziona anche senza internet. Ci vuole meno di un minuto.
 WizardSelectTasks=Ultime scelte
 SelectTasksDesc=Vanno bene già così: premi Installa.
 SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
-WizardInstalling=Installo Split Time
+WizardInstalling=Installo SplitTime
 InstallingLabel=Ancora un attimo.
-FinishedHeadingLabel=Split Time è pronto
+FinishedHeadingLabel=SplitTime è pronto
 FinishedLabel=Lo trovi sul Desktop e nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
 FinishedLabelNoIcons=Lo trovi nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
 ClickFinish=
@@ -76,10 +79,10 @@ Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{a
 Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; Tasks: desktop
 
 [Run]
-; prima si toglie la regola vecchia, che vale solo per la cartella di prima
+; prima si toglie la regola di prima, che vale solo per la cartella di prima
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#Nome}"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nome}"" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any program=""{app}\{#Nome}.exe"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
-Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; Description: "Apri Split Time"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; Description: "Apri SplitTime"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{#Nome}.exe"""; Flags: runhidden; RunOnceId: "chiudi"
@@ -158,8 +161,14 @@ begin
       Voci := Account[I] + '\Software\Microsoft\Windows\CurrentVersion\Uninstall\SplitTime';
       RegDeleteKeyIncludingSubkeys(HKEY_USERS, Voci);
       RegDeleteKeyIncludingSubkeys(HKEY_USERS, Voci + '_is1');
+      { impostazioni del vecchio nome: passano al nome nuovo }
+      if DirExists(Casa + '\AppData\Local\{#Vecchio}') and not DirExists(Casa + '\AppData\Local\{#Nome}') then
+        RenameFile(Casa + '\AppData\Local\{#Vecchio}', Casa + '\AppData\Local\{#Nome}');
     end else
-      DelTree(Casa + '\AppData\Local\Split Time', True, True, True);
+    begin
+      DelTree(Casa + '\AppData\Local\{#Nome}', True, True, True);
+      DelTree(Casa + '\AppData\Local\{#Vecchio}', True, True, True);
+    end;
   end;
 end;
 
@@ -167,13 +176,18 @@ procedure CurStepChanged(Passo: TSetupStep);
 begin
   if Passo = ssInstall then begin
     PulisciAccount(True);
-    DeleteFile(ExpandConstant('{userdesktop}\Split Time.lnk'));
+    DeleteFile(ExpandConstant('{userdesktop}\{#Vecchio}.lnk'));
+    DeleteFile(ExpandConstant('{commondesktop}\{#Vecchio}.lnk'));
+    DeleteFile(ExpandConstant('{commonprograms}\{#Vecchio}.lnk'));
+    DelTree(ExpandConstant('{commonpf64}\{#Vecchio}'), True, True, True);
+    Esegui('netsh.exe', 'advfirewall firewall delete rule name="{#Vecchio}"');
   end;
 end;
 
 function Aperto: Boolean;
 begin
-  Result := Esegui('cmd.exe', '/c tasklist /FI "IMAGENAME eq Split Time.exe" /NH | find /I "Split Time.exe"') = 0;
+  Result := (Esegui('cmd.exe', '/c tasklist /FI "IMAGENAME eq {#Nome}.exe" /NH | find /I "{#Nome}.exe"') = 0)
+    or (Esegui('cmd.exe', '/c tasklist /FI "IMAGENAME eq {#Vecchio}.exe" /NH | find /I "{#Vecchio}.exe"') = 0);
 end;
 
 { Dopo le scelte non c'è altro da confermare: il tasto dice già cosa succede. }
@@ -186,18 +200,19 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if Aperto then begin
-    if SuppressibleMsgBox('Split Time è aperto e va chiuso. Se c''è un''adunanza in corso, il timer si ferma.' + #13#10#13#10 + 'Lo chiudo?', mbConfirmation, MB_YESNO, IDYES) = IDYES then begin
-      Esegui('taskkill.exe', '/F /T /IM "Split Time.exe"');
+    if SuppressibleMsgBox('{#Nome} è aperto e va chiuso. Se c''è un''adunanza in corso, il timer si ferma.' + #13#10#13#10 + 'Lo chiudo?', mbConfirmation, MB_YESNO, IDYES) = IDYES then begin
+      Esegui('taskkill.exe', '/F /T /IM "{#Nome}.exe"');
+      Esegui('taskkill.exe', '/F /T /IM "{#Vecchio}.exe"');
       Sleep(1500);
     end else
-      Result := 'Chiudi Split Time e poi riprova.';
+      Result := 'Chiudi {#Nome} e poi riprova.';
   end;
 end;
 
 procedure CurUninstallStepChanged(Passo: TUninstallStep);
 begin
   if Passo = usPostUninstall then begin
-    Esegui('netsh.exe', 'advfirewall firewall delete rule name="Split Time"');
+    Esegui('netsh.exe', 'advfirewall firewall delete rule name="{#Nome}"');
     PulisciAccount(False);
   end;
 end;

@@ -56,7 +56,9 @@ const TEMPLATES = {
 /* Programma personalizzato: l'utente mette in fila i suoi timer. «own» = senza orario, parte quando si vuole. */
 TEMPLATES.mio = { name: 'Programma personalizzato', own: true, items: [] };
 const OWN_MAX = 30;
-const ownPart = (min = null, name = '') => ({ kind: 'part', custom: true, generic: true, icon: 'timer', title: '', name, min });
+const ICON_NAMES = { timer: 'Timer', talk: 'Discorso', speech: 'Commenti', book: 'Studio', gem: 'Tesori', wheat: 'Ministero', sheep: 'Vita cristiana', guest: 'Sorvegliante', steps: 'Programma', manual: 'Timer manuale' };
+const OWN_ICONS = ['timer', 'talk', 'speech', 'book', 'gem', 'wheat', 'sheep', 'guest', 'steps', 'manual'];
+const ownPart = (min = null, name = '', icon = 'timer') => ({ kind: 'part', custom: true, generic: true, icon: OWN_ICONS.includes(icon) ? icon : 'timer', title: '', name, min });
 const DEFAULT_PARTS = { efficaci: 3, vita: 2 };   // poi si tolgono o si aggiungono
 const MAX_PARTS = 8;
 const newPart = b => ({ kind: 'part', section: b, numbered: true, generic: true, title: '', min: null, counsel: b === 'efficaci' });
@@ -136,7 +138,7 @@ function renderHome() {
       <button class="card rise" style="--i:2" data-act="pick" data-id="infra"><span class="art">${t({ section: 'tesori' })}${t({ section: 'efficaci' })}${t({ section: 'vita' })}${guest}</span>
         <span class="txt"><b>Infrasettimanale</b><small data-sub="Vita cristiana e ministero" data-sub-visit="Con il discorso di servizio"></small></span></button>
       <button class="card rise" style="--i:3" data-act="pick" data-id="festivo"><span class="art due">${t({ icon: 'talk' })}${guest}${t({ icon: 'book' })}</span>
-        <span class="txt"><b>Fine settimana</b><small data-sub="Discorso e Torre di Guardia" data-sub-visit="Con il discorso del sorvegliante"></small></span></button>
+        <span class="txt"><b>Fine settimana</b><small data-sub="Discorso pubblico e studio Torre di Guardia" data-sub-visit="Con il discorso del sorvegliante"></small></span></button>
     </div>
     <div class="wides"><button class="wide rise" style="--i:4" data-act="manual">${t({ icon: 'manual' })}<span class="txt"><b>Timer manuale</b></span>${ui('next')}</button>
     <button class="wide rise" style="--i:5" data-act="own">${t({ icon: 'steps' })}<span class="txt"><b>Programma personalizzato</b></span>${ui('next')}</button></div>
@@ -157,11 +159,16 @@ function setVisit() {
     if (!first && !calm()) hi.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22,.8,.24,1)' });
   }
 }
+/* Gesto fatto da solo: poi l'icona torna pronta, così il passaggio del mouse la fa muovere di nuovo. */
+function playOnce(n) {
+  n.classList.remove('draw', 'play'); void n.offsetWidth; n.classList.add('play');
+  clearTimeout(n.playDone); n.playDone = setTimeout(() => n.classList.remove('play'), 2200);
+}
 /* Ogni tanto le icone fanno il loro gesto, una dopo l'altra come un'onda. */
 setInterval(() => {
   if (screen !== 'home' || document.hidden) return;
   view.querySelectorAll('.card .tile, .wide .tile').forEach((n, i) => setTimeout(() => {
-    n.classList.remove('draw', 'play'); void n.offsetWidth; n.classList.add('play');
+    playOnce(n);
   }, i * 260));
 }, 9000);
 
@@ -177,7 +184,7 @@ function openSheet(id) {
   const tpl = TEMPLATES[id], proposed = proposedStart(id, tpl.start), kept = tpl.own && Array.isArray(settings.mio) ? settings.mio : [];
   D = {
     id, tpl, start: proposed, proposed, showMissing: false,
-    items: tpl.own ? (kept.length ? kept.map(x => (x.song ? { kind: 'song', label: 'Cantico', custom: true, number: x.number || null } : ownPart(x.min, x.name))) : [ownPart(), ownPart()]) : tpl.items.map(x => x.block ? { block: x.block, parts: Array.from({ length: DEFAULT_PARTS[x.block] }, () => newPart(x.block)) }
+    items: tpl.own ? (kept.length ? kept.map(x => (x.song ? { kind: 'song', label: 'Cantico', custom: true, number: x.number || null } : ownPart(x.min, x.name, x.icon))) : [ownPart(), ownPart()]) : tpl.items.map(x => x.block ? { block: x.block, parts: Array.from({ length: DEFAULT_PARTS[x.block] }, () => newPart(x.block)) }
       : x.song ? { kind: 'song', label: x.song, g: x.g, number: null }
       : { kind: 'part', title: x.t, section: x.s || null, icon: x.icon, g: x.g || x.s, numbered: x.num, free: x.free, flex: x.flex, counsel: !!x.counsel, asks: !!x.counsel, min: x.m }),
   };
@@ -217,7 +224,7 @@ const hasAdvice = it => it.section === 'efficaci' || !!it.asks;
 /* Riga del programma personalizzato: si trascina dalle due lineette, si toglie con la X. */
 function ownHTML(it, i) {
   const song = it.kind === 'song', what = song ? 'cantico' : it.title;
-  return `<div class="row mine" data-k="i${i}" data-i="${i}"><button class="grip" data-grip aria-label="Sposta ${esc(what)}: trascina, oppure usa le frecce su e giù" title="Trascina per spostare">${ICONS.grip}</button>${tile(it)}
+  return `<div class="row mine" data-k="i${i}" data-i="${i}"><button class="grip" data-grip aria-label="Sposta ${esc(what)}: trascina, oppure usa le frecce su e giù" title="Trascina per spostare">${ICONS.grip}</button>${song ? tile(it) : `<button class="pickicon" data-act="icon" data-i="${i}" aria-label="Cambia l’icona di ${esc(what)}" title="Cambia icona">${tile(it)}</button>`}
     <span class="name">${song ? 'Cantico' : `<input class="field text" data-name value="${esc(it.name || '')}" placeholder="${esc(it.auto)}" maxlength="60" autocomplete="off" aria-label="Nome di ${esc(it.auto)}, facoltativo">`}</span>
     ${song ? `<span class="mins"><input class="field" data-song placeholder="n." inputmode="numeric" maxlength="3" value="${it.number || ''}" aria-label="Numero del cantico, facoltativo"></span>` : minutesHTML(it.min, it.title)}
     <button class="away" data-act="dropown" data-i="${i}" aria-label="Togli ${esc(what)}" title="Togli">${ICONS.close}</button></div>`;
@@ -400,7 +407,7 @@ function newMeeting() {
 }
 
 /* La scaletta resta com'è per la prossima volta, anche se si torna indietro. */
-function keepOwn() { settings.mio = sheetItems().map(x => (x.kind === 'song' ? { song: true, number: x.number } : { name: x.name || '', min: x.min })); }
+function keepOwn() { settings.mio = sheetItems().map(x => (x.kind === 'song' ? { song: true, number: x.number } : { name: x.name || '', min: x.min, icon: x.icon })); }
 
 function prepare() {
   const miss = missing();
@@ -615,7 +622,7 @@ function renderLive() {
     const c = $('pList').querySelector('.cur');
     if (c) {
       c.scrollIntoView({ block: 'nearest' });
-      c.querySelector('.tile').classList.add('play');
+      playOnce(c.querySelector('.tile'));
     }
     if (!song) $('dialIn').animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22,.8,.24,1)' });
   }
@@ -757,7 +764,7 @@ function render() {
   $('btnHome').title = isTimer() ? 'Chiudi il timer e torna all’inizio' : 'Chiudi l’adunanza e torna all’inizio';
   $('btnHome').setAttribute('aria-label', $('btnHome').title);
   const name = screen === 'live' ? S.meeting.title : '';
-  const brand = name ? `<span>${esc(name)}</span>` : logo() + '<span class="word">Split Time</span>';
+  const brand = name ? `<span>${esc(name)}</span>` : logo() + '<span class="word">SplitTime</span>';
   if (render.brand !== brand) { render.brand = brand; $('brand').innerHTML = brand; }
   $('listTxt').textContent = showList ? 'Timer' : isTimer() ? 'Minuti' : 'Programma';
 }
@@ -804,6 +811,13 @@ document.addEventListener('click', async e => {
       D.items.push(p); render();
       const key = 'i' + sheetItems().indexOf(p);
       grow(prep.querySelector(`[data-k="${key}"]`)); focusKey(key); break;
+    }
+    case 'icon': {
+      const p = sheetItems()[b.dataset.i];
+      const pick = await openDialog(`<h2>Scegli l’icona</h2><div class="icons">${OWN_ICONS.map(k => `<button class="${k === p.icon ? 'sel' : ''}" data-r="${k}" aria-label="${ICON_NAMES[k]}" aria-pressed="${k === p.icon}" title="${ICON_NAMES[k]}">${tile({ icon: k })}</button>`).join('')}</div>
+        <div class="dlg-foot"><button class="btn" data-r="">Annulla</button></div>`, null, d => { d.classList.add('ask', 'iconpick'); const s = d.querySelector('.sel'); if (s) s.focus(); });
+      if (pick && D && OWN_ICONS.includes(pick)) { p.icon = pick; keepOwn(); saveSettings(); render(); const t = prep.querySelector(`.row[data-i="${b.dataset.i}"] .pickicon`); if (t) { t.focus(); playOnce(t.querySelector('.tile')); } }
+      break;
     }
     case 'dropown': {
       const p = sheetItems()[b.dataset.i], row = b.closest('.row');
@@ -947,13 +961,28 @@ function drawVersion() {
 async function readVersion() {
   try { release = await (await fetch('/api/versione')).json(); } catch (e) { return; }
   drawVersion();
+  showNews();
+}
+const newsHTML = () => `<ul class="news">${release.novita.map((t, i) => `<li style="--i:${i}">${ICONS.check}<span>${esc(t)}</span></li>`).join('')}</ul>`;
+/* Dopo un aggiornamento, una volta sola: cosa è cambiato. Mai a metà di qualcosa: solo appena aperto, dalla pagina iniziale. */
+async function showNews() {
+  if (!release.versione || settings.visto === release.versione || showNews.busy) return;
+  const fresh = !Object.keys(settings).length;      // appena installato: niente da raccontare
+  if (fresh || !(release.novita || []).length) { settings.visto = release.versione; saveSettings(); return; }
+  if (screen !== 'home' || document.querySelector('dialog') || !prep.hidden || performance.now() > 180000) return;
+  showNews.busy = true;
+  settings.visto = release.versione; saveSettings();
+  await openDialog(`<h2>${logo('open')}Novità di SplitTime ${esc(release.versione)}</h2>${newsHTML()}
+    <div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Ho capito</button></div>`, null, d => d.classList.add('ask', 'newsbox'));
+  showNews.busy = false;
 }
 async function showVersion() {
   const draw = d => {
-    d.querySelector('.state').textContent = release.stato === 'pronto' ? `La versione ${release.nuova} è pronta. Chiudi e riapri Split Time per usarla.` : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.';
+    d.querySelector('.state').textContent = release.stato === 'pronto' ? `La versione ${release.nuova} è pronta. Chiudi e riapri SplitTime per usarla.` : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.';
     d.querySelector('[data-look]').disabled = release.stato === 'cerco' || release.stato === 'pronto';
   };
-  await openDialog(`<h2>${logo()}Split Time ${esc(release.versione)}</h2><p class="state" aria-live="polite"></p>
+  await openDialog(`<h2>${logo()}SplitTime ${esc(release.versione)}</h2><p class="state" aria-live="polite"></p>
+    ${(release.novita || []).length ? `<details class="whatsnew"><summary>Novità di questa versione</summary>${newsHTML()}</details>` : ''}
     <button type="button" class="trial" data-trial aria-pressed="${settings.canale === 'prova'}"><span>Ricevi prima le versioni di prova<small>Solo per chi vuole provarle: lascia spento sul computer della sala.</small></span><i></i></button>
     <div class="dlg-foot"><button class="btn" data-look>Controlla adesso</button><button class="btn main" data-r="yes" autofocus>Fatto</button></div>`,
   async (e, d) => {

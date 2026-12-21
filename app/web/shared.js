@@ -15,7 +15,7 @@ const SECTIONS = {
 /* Un solo stile per tutti i simboli: linea, estremità tonde, griglia 48x48. */
 const line = d => '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" ' +
   `stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-/* Icone di Split Time (griglia 80x80, tratti e movimenti invariati): occupano tutto il tassello.
+/* Icone di SplitTime (griglia 80x80, tratti e movimenti invariati): occupano tutto il tassello.
    «shape» è una figura piena, «pen» un tratto a penna. Nello stesso stile: cantico, commenti e conto alla rovescia. */
 const full = (name, d) => `<svg viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" class="g f g-${name}">${d}</svg>`;
 const shape = (move, d, more = '') => `<path class="s" transform="translate(40 40) ${move}" fill="currentColor" fill-rule="evenodd" d="${d}">${more}</path>`;
