@@ -32,6 +32,7 @@ function UnaFinestra($quando) {
   Start-Sleep 4
   $f = Finestre
   Write-Host "Finestre: $($f | ConvertTo-Json -Compress)"
+  Write-Host "Tutte: $(Get-Content "$env:TEMP\finestre.json.tutte" -Raw)"
   if ($f.Count -ne 1) { throw "${quando}: finestre aperte $($f.Count), ne serve una" }
   if ($f[0].gruppo -ne 'SplitTime.App') { throw "${quando}: la finestra non e' nel gruppo di SplitTime ($($f[0].gruppo))" }
   Write-Host "${quando}: una finestra, nel gruppo giusto"
