@@ -22,8 +22,17 @@ def each(hwnd, _):
     return True
 
 
-ctypes.windll.user32.EnumWindows(each, 0)
-with open(sys.argv[2], "w", encoding="utf-8") as f:
-    json.dump([{"gruppo": windows.window_app_id(h)} for h in windows.console_windows()], f)
+import traceback  # noqa: E402
+
+try:
+    ctypes.windll.user32.EnumWindows(each, 0)
+except Exception:
+    every.append(traceback.format_exc())
 with open(sys.argv[2] + ".tutte", "w", encoding="utf-8") as f:
-    json.dump(every, f, ensure_ascii=False)
+    json.dump(every, f)
+try:
+    found = [{"gruppo": windows.window_app_id(h)} for h in windows.console_windows()]
+except Exception:
+    found = [{"errore": traceback.format_exc()}]
+with open(sys.argv[2], "w", encoding="utf-8") as f:
+    json.dump(found, f)
