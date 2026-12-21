@@ -67,7 +67,7 @@ def log(text):
 
 def main():
     os.makedirs(DATA, exist_ok=True)
-    os.environ.update(SPLITTIME_INSTALLATO="1", SPLITTIME_DATI=DATA, SPLITTIME_BASE=str(BASE))
+    os.environ.update(SPLITTIME_INSTALLATO="1", SPLITTIME_DATI=DATA, SPLITTIME_BASE=str(BASE), SPLITTIME_AVVIO=os.path.abspath(__file__))
     while True:
         version, folder = choose()
         downloaded = folder.startswith(UPDATES)

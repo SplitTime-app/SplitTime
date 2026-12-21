@@ -128,11 +128,14 @@ class Life:
     opened = False            # almeno una finestra si è collegata
     last = time.time()        # ultima volta che c'era una finestra aperta
     updates = None
+    restarting = False        # «Aggiorna adesso»: questa copia lascia il posto alla versione nuova
     show = staticmethod(lambda attempt=0: None)
 
     @classmethod
     def open(cls):
         """Aperto di nuovo con un doppio clic mentre è già acceso."""
+        if cls.restarting:
+            return "chiudo"
         with lock:
             alone = not consoles and not busy()
             cls.last = time.time()
@@ -143,8 +146,32 @@ class Life:
         return "aperto"
 
     @classmethod
+    def restart(cls):
+        """Riparte subito con la versione nuova. La finestra resta: si ricollega da sola e si ricarica."""
+        launcher = os.environ.get("SPLITTIME_AVVIO") or os.path.join(os.path.dirname(sys.executable), "avvio.py")
+        if not os.path.isfile(launcher):
+            return "avvio"
+        cls.restarting = True
+        args = [sys.executable, launcher, "--riavvio"] + (["--no-browser"] if "--no-browser" in sys.argv else [])
+        try:
+            subprocess.Popen(args, cwd=os.path.dirname(launcher), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=0x00000208 if os.name == "nt" else 0, close_fds=True)
+        except OSError:
+            cls.restarting = False
+            return "avvio"
+        journal("aggiorno adesso")
+        threading.Thread(target=lambda: (time.sleep(.4), cls.httpd.shutdown()), daemon=True).start()
+        return None
+
+    @classmethod
     def first_window(cls):
         """Apre la finestra quando il motore risponde davvero; se non si collega, riprova, alla fine con il browser normale."""
+        if "--riavvio" in sys.argv:      # la finestra di prima si ricollega da sola: se ne apre una solo se non arriva
+            end = time.time() + 15
+            while time.time() < end and not cls.opened:
+                time.sleep(.3)
+            if cls.opened:
+                return journal("finestra ricollegata")
         for _ in range(60):
             try:
                 with socket.create_connection(("127.0.0.1", PORT), timeout=2) as s:
@@ -431,6 +458,14 @@ class Handler(BaseHTTPRequestHandler):
                 if data["account"] != windows.account():      # la finestra si aprirebbe nell'altro account, dove non la vede
                     return self.send_json({"fatto": "altro account"})
             return self.send_json({"fatto": Life.open()})
+        if path == "/api/riavvia" and Life.updates:
+            if not Life.updates.ready():
+                return self.send_json({"error": "niente"})
+            with lock:
+                if busy():
+                    return self.send_json({"error": "adunanza"})
+            error = Life.restart()
+            return self.send_json({"error": error} if error else {"ok": True})
         if path == "/api/aggiorna" and Life.updates:
             return self.send_json(Life.updates.check())
         if path == "/api/telefoni/nuovo":

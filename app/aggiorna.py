@@ -74,7 +74,21 @@ class Updates:
         self.state, self.next, self.last = "", "", 0
         self.guard = threading.Lock()
 
+    def waiting(self):
+        """Versione già scaricata e pronta sul disco, più nuova di questa: vale anche se il controllo l'ha fatto un'apertura di prima."""
+        best = ""
+        for name in os.listdir(self.folder) if os.path.isdir(self.folder) else []:
+            try:
+                if os.path.isfile(os.path.join(self.folder, name, "pronto")) and self.trials().get(name, 0) < 2 \
+                        and number(name) > number(best or VERSIONE):
+                    best = name
+            except ValueError:
+                pass
+        return best
+
     def info(self):
+        if self.state != "cerco" and self.state != "pronto" and self.waiting():
+            self.state, self.next = "pronto", self.waiting()
         return {"versione": VERSIONE, "stato": self.state, "nuova": self.next, "prova": self.settings().get("canale") == "prova", "novita": NOVITA}
 
     def trials(self, change=None):
@@ -170,7 +184,7 @@ class Updates:
         os.replace(part, target)
 
     def ready(self):
-        return self.state == "pronto"
+        return self.state == "pronto" or bool(self.waiting())
 
     def watch(self):
         """In sottofondo, mai con un'adunanza in corso."""

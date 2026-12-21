@@ -956,7 +956,7 @@ function drawVersion() {
   const n = $('version');
   if (!n || !release || !release.versione) return;
   n.hidden = false; n.classList.toggle('new', release.stato === 'pronto');
-  n.textContent = release.stato === 'pronto' ? `Versione ${release.nuova} pronta: si installa alla prossima apertura` : 'Versione ' + release.versione;
+  n.textContent = release.stato === 'pronto' ? `Versione ${release.nuova} pronta: tocca qui per installarla` : 'Versione ' + release.versione;
 }
 async function readVersion() {
   try { release = await (await fetch('/api/versione')).json(); } catch (e) { return; }
@@ -976,10 +976,27 @@ async function showNews() {
     <div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Ho capito</button></div>`, null, d => d.classList.add('ask', 'newsbox'));
   showNews.busy = false;
 }
+/* Riparte subito con la versione nuova: la finestra aspetta il motore nuovo e si ricarica. */
+async function updateNow(d, draw) {
+  const say = t => { d.say = t; draw(d); };
+  d.going = true; say('Aggiorno… ci vogliono pochi secondi.');
+  let r = {};
+  try { r = await (await fetch('/api/riavvia', { method: 'POST', body: '{}' })).json(); } catch (e) {}
+  if (r.error) { d.going = false; return say(r.error === 'adunanza' ? 'C’è un timer o un’adunanza aperta. Quando hai finito, torna alla pagina iniziale e premi di nuovo «Aggiorna adesso».' : 'Non è riuscito: chiudi SplitTime e riaprilo.'); }
+  const want = release.nuova, end = Date.now() + 45000;
+  while (Date.now() < end) {
+    await new Promise(ok => setTimeout(ok, 800));
+    try { const v = await (await fetch('/api/versione', { cache: 'no-store' })).json(); if (v.versione === want) return location.reload(); } catch (e) {}
+  }
+  d.going = false; say('Ci sta mettendo troppo: chiudi SplitTime e riaprilo.');
+}
 async function showVersion() {
   const draw = d => {
-    d.querySelector('.state').textContent = release.stato === 'pronto' ? `La versione ${release.nuova} è pronta. Chiudi e riapri SplitTime per usarla.` : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.';
-    d.querySelector('[data-look]').disabled = release.stato === 'cerco' || release.stato === 'pronto';
+    const ready = release.stato === 'pronto', look = d.querySelector('[data-look]');
+    d.querySelector('.state').textContent = d.say || (ready ? `La versione ${release.nuova} è pronta. Ci vogliono pochi secondi.` : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.');
+    look.textContent = ready ? 'Aggiorna adesso' : 'Controlla adesso';
+    look.classList.toggle('now', ready);
+    look.disabled = release.stato === 'cerco' || !!d.going;
   };
   await openDialog(`<h2>${logo()}SplitTime ${esc(release.versione)}</h2><p class="state" aria-live="polite"></p>
     ${(release.novita || []).length ? `<details class="whatsnew"><summary>Novità di questa versione</summary>${newsHTML()}</details>` : ''}
@@ -989,6 +1006,7 @@ async function showVersion() {
     const b = e.target.closest('[data-trial]');
     if (b) { const on = settings.canale !== 'prova'; if (on) settings.canale = 'prova'; else delete settings.canale; b.setAttribute('aria-pressed', on); saveSettings(); return; }
     if (!e.target.closest('[data-look]')) return;
+    if (release.stato === 'pronto') return updateNow(d, draw);
     release.stato = 'cerco'; draw(d);
     try { release = await (await fetch('/api/aggiorna', { method: 'POST', body: '{}' })).json(); } catch (x) { release.stato = 'errore'; }
     if (d.isConnected) draw(d);

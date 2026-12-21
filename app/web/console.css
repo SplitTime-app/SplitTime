@@ -549,3 +549,4 @@ dialog.newsbox { width: min(460px, calc(100% - 24px)); } dialog.newsbox h2 { mar
 .whatsnew { margin-top: 18px; text-align: left; } .whatsnew summary { cursor: pointer; color: var(--accent-text); font-weight: 600; font-size: 15px; text-align: center; list-style: none; } .whatsnew summary::-webkit-details-marker { display: none; }
 .whatsnew .news { margin-top: 14px; gap: 10px; } .whatsnew .news li { font-size: 15px; animation: none; }
 @media (prefers-reduced-motion: reduce) { .news li { animation: none; } }
+.dlg-foot .btn.now { color: var(--accent-text); font-weight: 600; }

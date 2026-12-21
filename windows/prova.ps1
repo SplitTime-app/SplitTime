@@ -89,6 +89,20 @@ foreach ($n in 1..5) {
   }
   if ($n -lt 5) { Chiudi }
 }
+# «Aggiorna adesso»: riparte subito con la versione già scaricata, senza chiudere la finestra.
+$nuova = "$data\aggiornamenti\9.9.9"
+Copy-Item "$app\app" $nuova -Recurse
+'VERSIONE = "9.9.9"' | Set-Content "$nuova\versione.py"; '9.9.9' | Set-Content "$nuova\pronto"
+$r = Invoke-RestMethod 'http://localhost:8080/api/riavvia' -Method Post -Body '{}' -ContentType 'application/json'
+if (-not $r.ok) { throw "Aggiorna adesso rifiutato: $($r | ConvertTo-Json -Compress)" }
+$ok = $false
+foreach ($i in 1..60) {
+  Start-Sleep 1
+  try { if ((Invoke-RestMethod 'http://localhost:8080/api/versione' -TimeoutSec 3).versione -eq '9.9.9') { $ok = $true; break } } catch {}
+}
+Get-Content "$data\avvio.txt" -Tail 4
+if (-not $ok) { throw 'Aggiorna adesso: la versione nuova non e'' partita' }
+Write-Host 'Aggiorna adesso: riuscito'
 Installa      # sopra, con il programma aperto
 if (Get-Process 'SplitTime' -ErrorAction SilentlyContinue) { throw 'La reinstallazione non ha chiuso il programma' }
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
