@@ -60,7 +60,17 @@ _FMT = "{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}"      # System.AppUserModel.*
 _STORE = "{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"    # IPropertyStore
 
 
+_TYPES = []
+
+
 def _types():
+    """Le strutture di Windows, create una volta sola: le funzioni le confrontano per tipo."""
+    if not _TYPES:
+        _TYPES.extend(_make_types())
+    return _TYPES
+
+
+def _make_types():
     import ctypes
 
     class GUID(ctypes.Structure):
