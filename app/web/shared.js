@@ -421,7 +421,7 @@ const Sync = {
   open() {
     if (this.es) this.es.close();
     const es = this.es = new EventSource('/api/events?ruolo=' + (window.RUOLO || 'console'));
-    es.onopen = () => { this.connected = true; this.syncClock(); };
+    es.onopen = () => { this.connected = true; this.syncClock(); if (this.onOpen) this.onOpen(); };
     es.onerror = () => { this.connected = false; };
     es.addEventListener('via', () => { es.close(); this.connected = false; if (this.onRemoved) this.onRemoved(); });
     es.onmessage = e => {

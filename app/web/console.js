@@ -958,8 +958,11 @@ function drawVersion() {
   n.hidden = false; n.classList.toggle('new', release.stato === 'pronto');
   n.textContent = release.stato === 'pronto' ? `Versione ${release.nuova} pronta: tocca qui per installarla` : 'Versione ' + release.versione;
 }
+let loadedVersion = null;      // la versione con cui si è aperta questa pagina
 async function readVersion() {
-  try { release = await (await fetch('/api/versione')).json(); } catch (e) { return; }
+  try { release = await (await fetch('/api/versione', { cache: 'no-store' })).json(); } catch (e) { return; }
+  if (loadedVersion && release.versione && release.versione !== loadedVersion) return location.reload();      // il motore è stato aggiornato
+  loadedVersion = loadedVersion || release.versione;
   drawVersion();
   showNews();
 }
@@ -1243,6 +1246,6 @@ Sync.listeners.push(st => {
   try { ({ urls, qr: qrTablet } = await (await fetch('/api/info')).json()); } catch (e) {}
   render();
   Sync.connect();
-  checkIpad(); readVersion();
+  checkIpad(); readVersion(); Sync.onOpen = readVersion;
   setInterval(checkIpad, 3000); setInterval(readVersion, 60000);
 })();

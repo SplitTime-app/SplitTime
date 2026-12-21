@@ -129,6 +129,7 @@ class Life:
     last = time.time()        # ultima volta che c'era una finestra aperta
     updates = None
     restarting = False        # «Aggiorna adesso»: questa copia lascia il posto alla versione nuova
+    rejoin = False            # questa copia prende il posto di una con la finestra aperta
     show = staticmethod(lambda attempt=0: None)
 
     @classmethod
@@ -137,11 +138,15 @@ class Life:
         if cls.restarting:
             return "chiudo"
         with lock:
-            alone = not consoles and not busy()
+            free, window = not busy(), bool(consoles)
             cls.last = time.time()
-        if alone and cls.updates and cls.updates.ready():      # c'è una versione nuova pronta: questa lascia il posto
-            threading.Thread(target=cls.httpd.shutdown, daemon=True).start()
-            return "chiudo"
+        if free and cls.updates and cls.updates.ready():      # c'è una versione nuova pronta e niente in corso: questa lascia il posto
+            cls.restarting = True
+            journal("lascio il posto alla versione nuova")
+            threading.Thread(target=lambda: (time.sleep(.2), cls.httpd.shutdown()), daemon=True).start()
+            return "ricollega" if window else "chiudo"      # con la finestra aperta, quella si ricollega da sola
+        if window:
+            return "davanti"      # la finestra c'è già: la riporta davanti chi ha fatto doppio clic
         cls.show()
         return "aperto"
 
@@ -166,7 +171,7 @@ class Life:
     @classmethod
     def first_window(cls):
         """Apre la finestra quando il motore risponde davvero; se non si collega, riprova, alla fine con il browser normale."""
-        if "--riavvio" in sys.argv:      # la finestra di prima si ricollega da sola: se ne apre una solo se non arriva
+        if "--riavvio" in sys.argv or Life.rejoin:      # la finestra di prima si ricollega da sola: se ne apre una solo se non arriva
             end = time.time() + 15
             while time.time() < end and not cls.opened:
                 time.sleep(.3)
@@ -706,8 +711,14 @@ def reserve():
                 done = windows.call(PORT, "/api/apri", {"account": windows.account()}).get("fatto")
                 if done == "altro account":
                     raise OtherAccount
+                if done == "davanti":
+                    if not windows.bring_front():
+                        Life.show()
+                    return None
                 if done == "aperto":
                     return None
+                if done == "ricollega":
+                    Life.rejoin = True
             if attempt == (39 if INSTALLED else 0):
                 raise
             time.sleep(.3)
@@ -753,6 +764,8 @@ def main():
             threading.Thread(target=Life.quit_when_closed, daemon=True).start()
     if WINDOWS_APP:
         windows.stay_awake()
+        launcher = os.environ.get("SPLITTIME_AVVIO") or os.path.join(os.path.dirname(sys.executable), "avvio.py")
+        threading.Thread(target=windows.keep_grouped, args=(f'"{sys.executable}" "{launcher}"', os.path.join(os.path.dirname(launcher), "logo.ico")), daemon=True).start()
     for name in ("SIGTERM", "SIGHUP", "SIGBREAK"):      # chiusura della finestra: si chiude anche il secondo schermo
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), stop)

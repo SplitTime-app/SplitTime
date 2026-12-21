@@ -22,6 +22,19 @@ function Installa {
   if ($p.ExitCode) { throw "Installazione non riuscita: $($p.ExitCode)" }
 }
 
+function Finestre {
+  $out = "$env:TEMP\finestre.json"
+  Remove-Item $out -ErrorAction SilentlyContinue
+  Start-Process "$app\SplitTime.exe" "`"$root\windows\finestre.py`" `"$app\app`" `"$out`"" -Wait
+  return @(Get-Content $out -Raw | ConvertFrom-Json)
+}
+function UnaFinestra($quando) {
+  Start-Sleep 4
+  $f = Finestre
+  if ($f.Count -ne 1) { throw "${quando}: finestre aperte $($f.Count), ne serve una" }
+  if ($f[0].gruppo -ne 'SplitTime.App') { throw "${quando}: la finestra non e' nel gruppo di SplitTime ($($f[0].gruppo))" }
+  Write-Host "${quando}: una finestra, nel gruppo giusto"
+}
 function Aspetta($file, $testo, $secondi) {
   foreach ($i in 1..($secondi * 2)) {
     if ((Test-Path $file) -and (Select-String -Path $file -Pattern $testo -Quiet)) { return $true }
@@ -83,9 +96,11 @@ foreach ($n in 1..5) {
     }
     Write-Host (Invoke-WebRequest 'http://localhost:8080/api/schermi' -UseBasicParsing).Content
     Write-Host (Invoke-WebRequest 'http://localhost:8080/api/versione' -UseBasicParsing).Content
+    UnaFinestra 'Primo avvio'
     Start-Process $icona      # doppio clic di troppo
     Start-Sleep 8
     if (-not (Select-String -Path "$data\avvio.txt" -Pattern 'era gi' -Quiet)) { throw 'Il secondo doppio clic non e'' stato riconosciuto' }
+    UnaFinestra 'Doppio clic di troppo'
   }
   if ($n -lt 5) { Chiudi }
 }
@@ -103,6 +118,21 @@ foreach ($i in 1..60) {
 Get-Content "$data\avvio.txt" -Tail 4
 if (-not $ok) { throw 'Aggiorna adesso: la versione nuova non e'' partita' }
 Write-Host 'Aggiorna adesso: riuscito'
+UnaFinestra 'Dopo Aggiorna adesso'
+
+# Riaperto con la finestra ancora aperta e una versione nuova pronta: si aggiorna, senza una seconda finestra.
+$nuova = "$data\aggiornamenti\9.9.10"
+Copy-Item "$app\app" $nuova -Recurse
+'VERSIONE = "9.9.10"' | Set-Content "$nuova\versione.py"; '9.9.10' | Set-Content "$nuova\pronto"
+Start-Process $icona
+$ok = $false
+foreach ($i in 1..60) {
+  Start-Sleep 1
+  try { if ((Invoke-RestMethod 'http://localhost:8080/api/versione' -TimeoutSec 3).versione -eq '9.9.10') { $ok = $true; break } } catch {}
+}
+Get-Content "$data\avvio.txt" -Tail 5
+if (-not $ok) { throw 'Riaprendo, la versione nuova non e'' partita' }
+UnaFinestra 'Riaperto con un aggiornamento pronto'
 Installa      # sopra, con il programma aperto
 if (Get-Process 'SplitTime' -ErrorAction SilentlyContinue) { throw 'La reinstallazione non ha chiuso il programma' }
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
