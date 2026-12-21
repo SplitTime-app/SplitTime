@@ -31,7 +31,13 @@ except Exception:
 with open(sys.argv[2] + ".tutte", "w", encoding="utf-8") as f:
     json.dump(every, f)
 try:
-    found = [{"gruppo": windows.window_app_id(h)} for h in windows.console_windows()]
+    found = []
+    for h in windows.console_windows():
+        before = windows.window_app_id(h)
+        if not before:
+            ok = windows.group_window(h, "x", "y")
+            found.append({"prima": before, "prova": ok, "codici": [c if isinstance(c, str) else c & 0xFFFFFFFF for c in windows.group_window.codes], "dopo": windows.window_app_id(h)})
+        found.append({"gruppo": before})
 except Exception:
     found = [{"errore": traceback.format_exc()}]
 with open(sys.argv[2], "w", encoding="utf-8") as f:

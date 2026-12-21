@@ -156,16 +156,20 @@ def group_window(hwnd, command, icon):
     ctypes, GUID, KEY, VALUE, guid = _types()
     found = _store(hwnd)
     if not found:
+        group_window.codes = ["niente"]
         return False
     store, f = found
     keep = []
     try:
         # prima come riaprirlo, poi il nome del gruppo: Windows legge le altre voci solo se il nome c'è
+        codes = []
         for pid, text in ((2, command), (4, NAME), (3, icon + ",0"), (5, APP_ID)):
             keep.append(ctypes.create_unicode_buffer(text))
             value = VALUE(vt=31, p=ctypes.cast(keep[-1], ctypes.c_void_p))
-            f["set"](store, ctypes.byref(KEY(guid(_FMT), pid)), ctypes.byref(value))
-        return f["commit"](store) == 0
+            codes.append(f["set"](store, ctypes.byref(KEY(guid(_FMT), pid)), ctypes.byref(value)))
+        codes.append(f["commit"](store))
+        group_window.codes = codes
+        return not any(codes)
     finally:
         f["release"](store)
 
