@@ -14,12 +14,20 @@ jobs:
       - shell: pwsh
         run: ./windows/crea.ps1
       - shell: pwsh
-        run: ./windows/prova.ps1
+        run: |
+          New-Item foto -ItemType Directory -Force | Out-Null
+          ./windows/prova.ps1 *>&1 | Tee-Object foto/prova.txt
+          if (-not $?) { exit 1 }
+          Get-Content "$env:LOCALAPPDATA/SplitTime/avvio.txt" -ErrorAction SilentlyContinue | Out-File foto/avvio.txt
       - shell: powershell
         run: ./windows/anteprima.ps1
-      - shell: pwsh
+      - if: always()
+        shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
+          New-Item foto -ItemType Directory -Force | Out-Null
+          Get-ChildItem "$env:LOCALAPPDATA/SplitTime", "$env:LOCALAPPDATA/SplitTime/aggiornamenti" -ErrorAction SilentlyContinue | Out-File foto/cartella.txt
+          Copy-Item "$env:LOCALAPPDATA/SplitTime/avvio.txt" foto/avvio.txt -ErrorAction SilentlyContinue
           cd foto
           git init -q -b foto; git add -A
           git -c user.name=SplitTime-app -c user.email=371485541+SplitTime-app@users.noreply.github.com commit -qm foto
