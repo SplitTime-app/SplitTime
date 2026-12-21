@@ -59,10 +59,11 @@ if (-not (Test-Path $icona)) { throw 'Manca l''icona sul Desktop di tutti' }
 if (-not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\SplitTime.lnk")) { throw 'Manca nel menu Start di tutti' }
 # Il nome di gruppo dell'icona deve partire da quello di Edge
 $edge = Get-StartApps | Where-Object Name -eq 'Microsoft Edge' | Select-Object -First 1
-$mio = Get-StartApps | Where-Object Name -eq 'SplitTime' | Select-Object -First 1
-Write-Host "Gruppi: Edge $($edge.AppID), SplitTime $($mio.AppID)"
+$cartella = (New-Object -ComObject Shell.Application).Namespace([Environment]::GetFolderPath('CommonPrograms'))
+$mio = $cartella.ParseName('SplitTime.lnk').ExtendedProperty('System.AppUserModel.ID')
+Write-Host "Gruppi: Edge $($edge.AppID), SplitTime $mio"
 if ($edge -and $edge.AppID -ne 'MSEdge') { throw "Edge usa un altro nome di gruppo: $($edge.AppID)" }
-if ($mio.AppID -ne 'MSEdge.localhost_/.finestra.Default') { throw "L'icona di SplitTime ha un altro nome di gruppo: $($mio.AppID)" }
+if ($mio -ne 'MSEdge.localhost_/.finestra.Default') { throw "L'icona di SplitTime ha un altro nome di gruppo: $mio" }
 $regola = Get-NetFirewallRule -DisplayName 'SplitTime' | Get-NetFirewallApplicationFilter
 if (@($regola).Count -ne 1 -or $regola.Program -ne "$app\SplitTime.exe") { throw "Regola di rete sbagliata: $($regola.Program)" }
 
