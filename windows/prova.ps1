@@ -31,11 +31,8 @@ function Finestre {
 function UnaFinestra($quando) {
   Start-Sleep 4
   $f = Finestre
-  Write-Host "Finestre: $($f | ConvertTo-Json -Compress)"
-  Write-Host "Tutte: $(Get-Content "$env:TEMP\finestre.json.tutte" -Raw)"
   if ($f.Count -ne 1) { throw "${quando}: finestre aperte $($f.Count), ne serve una" }
-  if ($f[0].gruppo -ne 'SplitTime.App') { throw "${quando}: la finestra non e' nel gruppo di SplitTime ($($f[0].gruppo))" }
-  Write-Host "${quando}: una finestra, nel gruppo giusto"
+  Write-Host "${quando}: una finestra"
 }
 function Aspetta($file, $testo, $secondi) {
   foreach ($i in 1..($secondi * 2)) {
@@ -60,6 +57,12 @@ foreach ($x in $vecchia, $mia, $voce, $prima, $iconaPrima, $dataPrima) { if (Tes
 if (-not (Test-Path "$data\resta.txt")) { throw 'Le impostazioni sono andate perse' }
 if (-not (Test-Path $icona)) { throw 'Manca l''icona sul Desktop di tutti' }
 if (-not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\SplitTime.lnk")) { throw 'Manca nel menu Start di tutti' }
+# Il nome di gruppo dell'icona deve partire da quello di Edge
+$edge = Get-StartApps | Where-Object Name -eq 'Microsoft Edge' | Select-Object -First 1
+$mio = Get-StartApps | Where-Object Name -eq 'SplitTime' | Select-Object -First 1
+Write-Host "Gruppi: Edge $($edge.AppID), SplitTime $($mio.AppID)"
+if ($edge -and $edge.AppID -ne 'MSEdge') { throw "Edge usa un altro nome di gruppo: $($edge.AppID)" }
+if ($mio.AppID -ne 'MSEdge.localhost_/.finestra.Default') { throw "L'icona di SplitTime ha un altro nome di gruppo: $($mio.AppID)" }
 $regola = Get-NetFirewallRule -DisplayName 'SplitTime' | Get-NetFirewallApplicationFilter
 if (@($regola).Count -ne 1 -or $regola.Program -ne "$app\SplitTime.exe") { throw "Regola di rete sbagliata: $($regola.Program)" }
 
