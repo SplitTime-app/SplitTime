@@ -764,8 +764,6 @@ def main():
             threading.Thread(target=Life.quit_when_closed, daemon=True).start()
     if WINDOWS_APP:
         windows.stay_awake()
-        launcher = os.environ.get("SPLITTIME_AVVIO") or os.path.join(os.path.dirname(sys.executable), "avvio.py")
-        threading.Thread(target=windows.keep_grouped, args=(f'"{sys.executable}" "{launcher}"', os.path.join(os.path.dirname(launcher), "logo.ico")), daemon=True).start()
     for name in ("SIGTERM", "SIGHUP", "SIGBREAK"):      # chiusura della finestra: si chiude anche il secondo schermo
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), stop)

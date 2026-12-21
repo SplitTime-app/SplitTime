@@ -6,6 +6,9 @@
 #define Nome "SplitTime"
 ; nome usato fino alla 1.1.2: le cose vecchie si tolgono
 #define Vecchio "Split Time"
+; nome di gruppo nella barra: lo stesso che Edge dà alla finestra di SplitTime
+; (Chromium: prefisso del browser . host_percorso . cartella dei dati.profilo), così si apre sull'icona cliccata
+#define Gruppo "MSEdge.localhost_/.finestra.Default"
 ; le finestre di Edge o Chrome aperte da SplitTime: dopo «Aggiorna adesso» non sono più figlie del programma
 #define ChiudiFinestre "-NoProfile -Command Get-CimInstance Win32_Process | Where-Object CommandLine -like *Time\finestra* | Invoke-CimMethod -MethodName Terminate"
 
@@ -77,8 +80,8 @@ Source: "immagini\*"; Excludes: "lato-*,logo-*"; Flags: dontcopy
 Source: "..\programma\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "SplitTime.App"
-Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "SplitTime.App"; Tasks: desktop
+Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "{#Gruppo}"
+Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "{#Gruppo}"; Tasks: desktop
 
 [Run]
 ; prima si toglie la regola di prima, che vale solo per la cartella di prima
