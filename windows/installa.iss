@@ -6,6 +6,8 @@
 #define Nome "SplitTime"
 ; nome usato fino alla 1.1.2: le cose vecchie si tolgono
 #define Vecchio "Split Time"
+; le finestre di Edge o Chrome aperte da SplitTime: dopo «Aggiorna adesso» non sono più figlie del programma
+#define ChiudiFinestre "-NoProfile -Command Get-CimInstance Win32_Process | Where-Object CommandLine -like *Time\finestra* | Invoke-CimMethod -MethodName Terminate"
 
 [Setup]
 AppId=SplitTime
@@ -86,6 +88,7 @@ Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{a
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{#Nome}.exe"""; Flags: runhidden; RunOnceId: "chiudi"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "{#ChiudiFinestre}"; Flags: runhidden; RunOnceId: "finestre"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"
@@ -203,6 +206,7 @@ begin
     if SuppressibleMsgBox('{#Nome} è aperto e va chiuso. Se c''è un''adunanza in corso, il timer si ferma.' + #13#10#13#10 + 'Lo chiudo?', mbConfirmation, MB_YESNO, IDYES) = IDYES then begin
       Esegui('taskkill.exe', '/F /T /IM "{#Nome}.exe"');
       Esegui('taskkill.exe', '/F /T /IM "{#Vecchio}.exe"');
+      Esegui('WindowsPowerShell\v1.0\powershell.exe', '{#ChiudiFinestre}');
       Sleep(1500);
     end else
       Result := 'Chiudi {#Nome} e poi riprova.';
