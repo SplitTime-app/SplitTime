@@ -32,7 +32,8 @@ function UnaFinestra($quando) {
   Start-Sleep 4
   $f = Finestre
   if ($f.Count -ne 1) { throw "${quando}: finestre aperte $($f.Count), ne serve una" }
-  Write-Host "${quando}: una finestra"
+  if ($f[0].gruppo -ne 'MSEdge.localhost_/.finestra.Default') { throw "${quando}: la finestra ha il gruppo '$($f[0].gruppo)', l'icona no" }
+  Write-Host "${quando}: una finestra, nel gruppo dell'icona"
 }
 function Aspetta($file, $testo, $secondi) {
   foreach ($i in 1..($secondi * 2)) {
