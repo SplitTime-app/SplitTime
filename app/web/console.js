@@ -970,7 +970,9 @@ function drawToday() {
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   if (!m) { box.innerHTML = ''; return; }
-  const art = m.kind === 'infra' ? tile({ section: 'tesori' }, 'draw') : tile({ icon: visit ? 'guest' : 'talk' }, 'draw');
+  const t = x => tile(x, 'draw'), icons = m.kind === 'infra' ? [t({ section: 'tesori' }), t({ section: 'efficaci' }), t({ section: 'vita' }), ...(visit ? [t({ icon: 'guest' })] : [])]
+    : [t({ icon: visit ? 'guest' : 'talk' }), t({ icon: 'book' })];
+  const art = `<span class="today-art">${icons.join('')}</span>`;
   box.innerHTML = `<button class="wide today rise" data-act="today">${art}<span class="txt"><b>Oggi alle ${esc(m.time)} · ${KINDS[m.kind]}</b><small>${esc(m.cong)}${visit ? ' · con il sorvegliante' : ''}</small></span><span class="btn main">Prepara</span></button>`;
 }
 setInterval(() => { if (screen === 'home' && prep.hidden) drawToday(); }, 30000);
@@ -1029,15 +1031,15 @@ const LAYOUTS = {
   colonne: { name: 'Tre colonne', spots: { zoom: [0, 0, 33.33, 100], jw: [33.33, 0, 33.34, 100], splittime: [66.67, 0, 33.33, 100] } },
   splittime: { name: 'SplitTime grande', spots: { splittime: [0, 0, 50, 100], zoom: [50, 0, 50, 50], jw: [50, 50, 50, 50] } },
 };
-const APPS = { zoom: 'Zoom', jw: 'JW Library', splittime: 'SplitTime' };
+const APPS = { zoom: 'Zoom', jw: 'JW Library', splittime: 'SplitTime' };      // Zoom = la finestra della riunione
 const screenSet = () => ({ layout: 'jw', apri: true, ...(settings.schermo || {}) });
-const miniHTML = id => `<span class="lay">${Object.entries(LAYOUTS[id].spots).map(([k, [x, y, w, h]]) => `<i class="${k}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${k === 'splittime' ? 'Split<wbr>Time' : APPS[k]}</b></i>`).join('')}</span>`;
+const miniHTML = id => `<span class="lay">${Object.entries(LAYOUTS[id].spots).map(([k, [x, y, w, h]]) => `<i class="${k}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${k === 'splittime' ? 'Split<wbr>Time' : k === 'zoom' ? 'Riunione<wbr> Zoom' : APPS[k]}</b></i>`).join('')}</span>`;
 function screenHTML() {
   const c = screenSet();
   return `<section class="set"><h3>Schermo</h3>
     <p>Scegli come mettere Zoom, JW Library e SplitTime. Poi basta un tasto.</p>
     <div class="layouts" role="radiogroup" aria-label="Disposizione">${Object.keys(LAYOUTS).map(id => `<button type="button" role="radio" data-layout="${id}" aria-checked="${c.layout === id}">${miniHTML(id)}<span class="lname">${LAYOUTS[id].name}</span></button>`).join('')}</div>
-    <button type="button" class="trial" data-open aria-pressed="${c.apri}"><span>Apri Zoom e JW Library se sono chiusi<small>Zoom si apre sulla sua pagina iniziale: nella riunione entri tu.</small></span><i></i></button>
+    <button type="button" class="trial" data-open aria-pressed="${c.apri}"><span>Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span><i></i></button>
     <div class="arrange"><button class="btn main" data-arrange>${ui('screen')}Sistema lo schermo</button><p class="state arrange-state" aria-live="polite"></p></div></section>`;
 }
 const SAY = {
@@ -1045,18 +1047,33 @@ const SAY = {
   chiuso: n => `${APPS[n]} è chiuso: aprilo e premi di nuovo.`,
   lento: n => `${APPS[n]} ci mette tanto ad aprirsi: quando è pronto, premi di nuovo.`,
   intero: n => `${APPS[n]} è a schermo intero: premi Esc in ${APPS[n]}, poi di nuovo «Sistema lo schermo».`,
+  riunione: () => 'Quando entri nella riunione di Zoom, la sistemo da sola.',
 };
-async function arrangeScreen(d) {
+/* Zoom aperto ma senza riunione: si aspetta la riunione (fino a 5 minuti) e poi si sistema tutto una volta sola. */
+let meetingWait = null;
+function waitMeeting(d) {
+  clearInterval(meetingWait);
+  const end = Date.now() + 5 * 60000;
+  meetingWait = setInterval(async () => {
+    if (Date.now() > end) return clearInterval(meetingWait);
+    try {
+      const r = await (await fetch('/api/sistema', { method: 'POST', body: '{"controlla":true}' })).json();
+      if (r.riunione) { clearInterval(meetingWait); arrangeScreen(d && d.isConnected ? d : null, false); }
+    } catch (e) {}
+  }, 3000);
+}
+async function arrangeScreen(d, open = true) {
   const say = t => { const n = d && d.querySelector('.arrange-state'); if (n) n.textContent = t; };
   const b = d && d.querySelector('[data-arrange]'), c = screenSet();
   if (b) b.disabled = true;
   say(c.apri ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
   let r = {};
-  try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify(c) })).json(); } catch (e) { r = { error: 'errore' }; }
+  try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify({ ...c, apri: c.apri && open }) })).json(); } catch (e) { r = { error: 'errore' }; }
   if (b) b.disabled = false;
   if (r.error) return say('Non è riuscito: riprova.');
   const notes = Object.keys(APPS).filter(n => r[n] && r[n] !== 'ok').map(n => SAY[r[n]] && SAY[r[n]](n)).filter(Boolean);
   say(notes.length ? notes.join(' ') : 'Fatto: tutto al suo posto.');
+  if (r.zoom === 'riunione') waitMeeting(d);
 }
 function screenClick(e, d) {
   const l = e.target.closest('[data-layout]'), o = e.target.closest('[data-open]'), a = e.target.closest('[data-arrange]');

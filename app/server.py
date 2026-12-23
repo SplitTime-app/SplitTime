@@ -473,6 +473,8 @@ class Handler(BaseHTTPRequestHandler):
             import windows
             data = data if isinstance(data, dict) else {}
             try:
+                if data.get("controlla"):      # c'è già la riunione di Zoom?
+                    return self.send_json({"riunione": schermo.meeting(windows.console_windows())})
                 return self.send_json(schermo.arrange(windows.console_windows(), str(data.get("layout") or ""), bool(data.get("apri", True))))
             except Exception as e:
                 journal(f"sistema lo schermo: {e!r}")

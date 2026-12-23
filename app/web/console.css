@@ -555,7 +555,8 @@ dialog.newsbox { width: min(460px, calc(100% - 24px)); } dialog.newsbox h2 { mar
 .link.gear { width: 46px; padding: 0; justify-content: center; } .link.gear .ic svg { transition: transform .6s var(--spring); } .link.gear:hover .ic svg { transform: rotate(45deg); }
 body:not([data-screen="home"]) #btnGear, body:not([data-screen]) #btnGear { display: none; }
 #today:empty { display: none; }
-.wide.today { margin: 0 0 22px; padding-right: 14px; box-shadow: var(--shadow), inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.wide.today { margin: 0 0 22px; padding-right: 14px; }
+.today-art { display: flex; flex: none; } .today-art .tile { width: 40px; height: 40px; } .today-art .tile + .tile { margin-left: -8px; } .today-art .tile:nth-child(2n) { transform: translateY(-3px) rotate(4deg); } .today-art .tile:nth-child(2n+1) { transform: rotate(-4deg); }
 .wide.today .txt small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
 .wide.today > .btn { flex: none; pointer-events: none; }
 dialog.congbox { width: min(560px, calc(100% - 24px)); }

@@ -70,15 +70,32 @@ def _windows():
     return out
 
 
+# Zoom: la finestra della riunione ha una classe sua; la pagina iniziale e le barrette mobili non si toccano.
+ZOOM_MEETING = ("ZPContentViewWndClass", "ConfMultiTabContentWndClass")
+ZOOM_HOME = ("ZPPTMainFrmWndClassEx",)
+ZOOM_WORDS = ("riunione", "meeting", "webinar")
+
+
+def _zoom_meeting(all_):
+    zoom = [w for w in all_ if w[1] == "zoom.exe" and w[2] not in ZOOM_HOME and not w[2].startswith("ZPFloat")]
+    best = [w for w in zoom if w[2] in ZOOM_MEETING] or [w for w in zoom if any(k in w[3].lower() for k in ZOOM_WORDS) and w[4] > 400 * 300]
+    best.sort(key=lambda w: -w[4])
+    return best[0][0] if best else None
+
+
 def find(splittime_windows):
-    """La finestra di ogni programma, se è aperto."""
+    """La finestra di ogni programma, se è aperto. Per Zoom conta solo la riunione: zoom_open dice se Zoom è acceso."""
     all_ = _windows()
-    zoom = [w for w in all_ if w[1] == "zoom.exe"]
-    zoom.sort(key=lambda w: (w[2] != "ZPContentViewWndClass", -w[4]))      # prima la riunione, poi la finestra più grande
     jw = [w for w in all_ if "jw library" in w[3].lower() and w[1] != "msedge.exe"]
     jw.sort(key=lambda w: -w[4])
-    return {"zoom": zoom[0][0] if zoom else None, "jw": jw[0][0] if jw else None,
-            "splittime": splittime_windows[0] if splittime_windows else None}
+    return {"zoom": _zoom_meeting(all_), "jw": jw[0][0] if jw else None,
+            "splittime": splittime_windows[0] if splittime_windows else None,
+            "zoom_open": any(w[1] == "zoom.exe" for w in all_)}
+
+
+def meeting(splittime_windows):
+    """Solo per sapere se la riunione di Zoom c'è già, senza spostare niente."""
+    return bool(find(splittime_windows)["zoom"])
 
 
 # ---------- apertura ----------
@@ -157,7 +174,8 @@ def place(hwnd, x, y, w, h):
 
 def arrange(splittime_windows, layout=DEFAULT, open_missing=True, wait=25):
     """Sistema lo schermo. Per ogni programma dice com'è andata:
-    ok, chiuso (non aperto perché spento), manca (non installato), lento (aperto ma non ancora pronto), intero (Zoom a schermo intero)."""
+    ok, chiuso (non aperto perché spento), manca (non installato), lento (aperto ma non ancora pronto),
+    riunione (Zoom aperto ma senza riunione), intero (Zoom a schermo intero)."""
     try:
         user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))      # coordinate vere anche con lo zoom di Windows
     except Exception:
@@ -165,9 +183,11 @@ def arrange(splittime_windows, layout=DEFAULT, open_missing=True, wait=25):
     spots = LAYOUTS.get(layout) or LAYOUTS[DEFAULT]
     found = find(splittime_windows)
     state = {}
+    if found["zoom_open"] and not found["zoom"] and "zoom" in spots:
+        state["zoom"] = "riunione"      # Zoom c'è, ma non sei in riunione: la pagina iniziale non si sposta
     if open_missing:
         for name in ("zoom", "jw"):
-            if not found[name]:
+            if not found[name] and name not in state and name in spots:
                 state[name] = "lento" if launch(name) else "manca"
         end = time.time() + wait
         while any(v == "lento" for v in state.values()) and time.time() < end:
@@ -176,6 +196,8 @@ def arrange(splittime_windows, layout=DEFAULT, open_missing=True, wait=25):
             for name, v in state.items():
                 if v == "lento" and found[name]:
                     state[name] = "ok"
+                elif v == "lento" and name == "zoom" and found["zoom_open"]:
+                    state[name] = "riunione"      # aperto sulla pagina iniziale: nella riunione entra chi usa il computer
         if any(v == "ok" for v in state.values()):
             time.sleep(1.5)      # la finestra appena aperta si sistema da sola: poi la spostiamo noi
             found = find(splittime_windows)
@@ -186,6 +208,7 @@ def arrange(splittime_windows, layout=DEFAULT, open_missing=True, wait=25):
         if not hwnd:
             state.setdefault(name, "chiuso")
             continue
+        state.pop(name, None)
         if name == "zoom" and _fullscreen(hwnd, area):
             state[name] = "intero"
             continue
