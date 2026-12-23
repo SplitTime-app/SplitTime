@@ -49,6 +49,7 @@ const ICONS = {
   gear: line('<path d="M36.8 20.9 L41.7 21.0 L41.7 27.0 L36.8 27.1 L35.3 30.8 L38.7 34.4 L34.4 38.7 L30.8 35.3 L27.1 36.8 L27.0 41.7 L21.0 41.7 L20.9 36.8 L17.2 35.3 L13.6 38.7 L9.3 34.4 L12.7 30.8 L11.2 27.1 L6.3 27.0 L6.3 21.0 L11.2 20.9 L12.7 17.2 L9.3 13.6 L13.6 9.3 L17.2 12.7 L20.9 11.2 L21.0 6.3 L27.0 6.3 L27.1 11.2 L30.8 12.7 L34.4 9.3 L38.7 13.6 L35.3 17.2Z"/><circle cx="24" cy="24" r="5.5"/>'),
   list: line('<path d="M18 13h22M18 24h22M18 35h22M8 13h.1M8 24h.1M8 35h.1"/>'),
   screen: full('screen', pen('scale(.75) translate(-46 -46)', 'M18 17H74Q81 17 81 24V57Q81 64 74 64H18Q11 64 11 57V24Q11 17 18 17Z') + pen('scale(.75) translate(-46 -46)', 'M46 64V77M32 77H60') + pen('scale(.75) translate(-46 -46)', 'M46 29V42L55 47', 'd hands')),
+  split: full('split', pen('scale(.75) translate(-46 -46)', 'M18 17H74Q81 17 81 24V68Q81 75 74 75H18Q11 75 11 68V24Q11 17 18 17Z') + pen('scale(.75) translate(-46 -46)', 'M46 17V75', 'd s1') + pen('scale(.75) translate(-46 -46)', 'M46 46H81', 'd s2')),
   tablet: line('<rect x="10" y="5" width="28" height="38" rx="4"/><path d="M22 37h4"/>'),
 };
 

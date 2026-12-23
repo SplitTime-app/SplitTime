@@ -48,7 +48,7 @@ input { -webkit-user-select: text; user-select: text; }
 .tile.timer { --tc: #3a74b5; }
 .tile.manual { --tc: #d4622b; } .tile.steps { --tc: #3f7d5c; }
 .tile.remote { --tc: #3a7d6e; }
-.tile.screen { --tc: #4f5f86; }
+.tile.screen { --tc: #4f5f86; } .tile.split { --tc: #5a6fa0; }
 .tile.guest { --tc: #496da6; }
 .tile.gem { --tc: var(--tesori); } .tile.wheat { --tc: var(--efficaci); } .tile.sheep { --tc: var(--vita); }
 

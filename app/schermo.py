@@ -101,20 +101,45 @@ def _zoom_meeting(all_):
     return best[0][0] if best else None
 
 
-def find(splittime_windows, others=()):
-    """La finestra di ogni programma, se è aperto. Per Zoom conta solo la riunione: zoom_open dice se Zoom è acceso.
-    Gli altri programmi sono «exe:nome.exe»: si prende la loro finestra più grande."""
-    all_ = _windows()
+def _monitor(hwnd):
+    return user32.MonitorFromWindow(hwnd, 2)
+
+
+def _covers(hwnd):
+    """La finestra copre tutto il suo schermo (schermo intero, come la finestra di JW Library sulla TV)."""
+    info, box = INFO(), wintypes.RECT()
+    info.size = ctypes.sizeof(INFO)
+    user32.GetMonitorInfoW(_monitor(hwnd), ctypes.byref(info))
+    user32.GetWindowRect(hwnd, ctypes.byref(box))
+    return _rect(box) == _rect(info.area) and not user32.IsIconic(hwnd)
+
+
+def _pick(all_, splittime_windows, others):
     jw = [w for w in all_ if "jw library" in w[3].lower() and w[1] != "msedge.exe"]
-    jw.sort(key=lambda w: -w[4])
-    found = {"zoom": _zoom_meeting(all_), "jw": jw[0][0] if jw else None,
-             "splittime": splittime_windows[0] if splittime_windows else None,
-             "zoom_open": any(w[1] == "zoom.exe" for w in all_)}
+    # la finestra normale prima di quella a schermo intero: di JW Library si sposta quella dove si sceglie cosa mostrare
+    jw.sort(key=lambda w: (_covers(w[0]), -w[4]))
+    found = {"zoom": _zoom_meeting(all_), "jw": jw[0][0] if jw else None}
     mine = set(splittime_windows)
     for o in others:
         exe = o[4:].lower()
-        ws = sorted((w for w in all_ if w[1] == exe and w[0] not in mine), key=lambda w: -w[4])
+        ws = sorted((w for w in all_ if w[1] == exe and w[0] not in mine), key=lambda w: (_covers(w[0]), -w[4]))
         found[o] = ws[0][0] if ws else None
+    return found
+
+
+def find(splittime_windows, others=()):
+    """La finestra di ogni programma, se è aperto. Per Zoom conta solo la riunione: zoom_open dice se Zoom è acceso.
+    Gli altri programmi sono «exe:nome.exe»: si prende la loro finestra più grande.
+    Si guarda solo lo schermo dove c'è SplitTime: quello che sta su un altro schermo (la TV, il proiettore) non si tocca mai.
+    away dice chi c'è, ma solo sull'altro schermo."""
+    all_ = _windows()
+    st = splittime_windows[0] if splittime_windows else None
+    home = _monitor(st) if st else None
+    here = [w for w in all_ if home is None or _monitor(w[0]) == home]
+    found = _pick(here, splittime_windows, others)
+    anywhere = _pick(all_, splittime_windows, others)
+    found.update(splittime=st, zoom_open=any(w[1] == "zoom.exe" for w in all_),
+                 away={k for k, v in anywhere.items() if v and not found[k]})
     return found
 
 
@@ -216,7 +241,8 @@ def place(hwnd, x, y, w, h):
 def arrange(splittime_windows, form="grande", posti=None, open_missing=True, wait=25, layout=""):
     """Sistema lo schermo. Per ogni programma dice com'è andata:
     ok, chiuso (non aperto perché spento), manca (non installato), lento (aperto ma non ancora pronto),
-    riunione (Zoom aperto ma senza riunione), intero (Zoom a schermo intero)."""
+    riunione (Zoom aperto ma senza riunione), intero (a schermo intero: non si tocca),
+    altro (è solo sull'altro schermo: non si tocca)."""
     try:
         user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))      # coordinate vere anche con lo zoom di Windows
     except Exception:
@@ -228,11 +254,11 @@ def arrange(splittime_windows, form="grande", posti=None, open_missing=True, wai
     others = [p for p in places if p.startswith("exe:")]
     found = find(splittime_windows, others)
     state = {}
-    if found["zoom_open"] and not found["zoom"] and "zoom" in places:
+    if found["zoom_open"] and not found["zoom"] and "zoom" not in found["away"] and "zoom" in places:
         state["zoom"] = "riunione"      # Zoom c'è, ma non sei in riunione: la pagina iniziale non si sposta
     if open_missing:
         for name in ("zoom", "jw"):
-            if not found[name] and name not in state and name in places:
+            if not found[name] and name not in state and name not in found["away"] and name in places:
                 state[name] = "lento" if launch(name) else "manca"
         end = time.time() + wait
         while any(v == "lento" for v in state.values()) and time.time() < end:
@@ -251,10 +277,10 @@ def arrange(splittime_windows, form="grande", posti=None, open_missing=True, wai
     for name, (fx, fy, fw, fh) in sorted(places.items(), key=lambda kv: kv[0] == "splittime"):      # SplitTime per ultimo: resta davanti
         hwnd = found[name]
         if not hwnd:
-            state.setdefault(name, "chiuso")
+            state[name] = "altro" if name in found["away"] else state.get(name, "chiuso")
             continue
         state.pop(name, None)
-        if name == "zoom" and _fullscreen(hwnd, area):
+        if _fullscreen(hwnd, area):
             state[name] = "intero"
             continue
         x, y = left + round(fx * W), top + round(fy * H)

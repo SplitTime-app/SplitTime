@@ -584,3 +584,5 @@ body:not([data-screen="home"]) #btnGear, body:not([data-screen]) #btnGear { disp
 .others { display: grid; gap: 8px; margin: 12px 0 4px; max-height: 50vh; overflow: auto; text-align: left; }
 .other-app { display: grid; padding: 10px 14px; border-radius: 14px; background: var(--fill); transition: background-color .2s; } .other-app:hover { background: var(--fill-2); } .other-app small { color: var(--muted); font-size: 13px; }
 @media (max-width: 699px) { .forms { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .lname { font-size: 12px; } .field.pick { min-width: 0; max-width: 150px; } }
+
+#btnArrange .ic .tile { background: none; color: #5a6fa0; } @media (prefers-color-scheme: dark) { #btnArrange .ic .tile { color: #9fb2dc; } }

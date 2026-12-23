@@ -424,6 +424,7 @@ function prepare() {
   goReady(0);
   D = null; screen = 'live';
   push(); render();
+  if (canArrange && screenSet().conPrepara) arrangeScreen(true, true);      // solo se l'ha acceso chi usa questo computer
 }
 
 /* Chiude l'adunanza: l'iPad torna all'orologio. Si può ancora riprendere, se è stato uno sbaglio. */
@@ -996,7 +997,7 @@ const FORMS = {
 const APPS = { zoom: 'Riunione Zoom', jw: 'JW Library', splittime: 'SplitTime' };
 const OLD_LAYOUTS = { jw: ['jw', 'zoom', 'splittime'], zoom: ['zoom', 'jw', 'splittime'], splittime: ['splittime', 'zoom', 'jw'], colonne: ['zoom', 'jw', 'splittime'] };
 function screenSet() {
-  const c = { forma: 'grande', posti: ['jw', 'zoom', 'splittime'], apri: true, altri: {}, ...(settings.schermo || {}) };
+  const c = { forma: 'grande', posti: ['jw', 'zoom', 'splittime'], apri: true, conPrepara: false, altri: {}, ...(settings.schermo || {}) };
   if (!settings.schermo || !settings.schermo.posti) {      // impostazione della 1.1.7: solo la disposizione
     const old = (settings.schermo || {}).layout;
     if (OLD_LAYOUTS[old]) { c.posti = OLD_LAYOUTS[old].slice(); c.forma = old === 'colonne' ? 'colonne' : 'grande'; }
@@ -1034,18 +1035,20 @@ function spotHTML(c, i) {
 }
 function screenGroup(c) {
   return `<section class="group sec rise" style="--i:1"><div class="group-head set-screen">${ui('screen')}<span>Schermo</span></div>
-    <p class="set-note">Scegli dove mettere i programmi. Poi basta premere «Sistema lo schermo», qui sotto.</p>
+    <p class="set-note">Scegli dove mettere i programmi. Poi basta premere «Sistema schermo», in alto.</p>
     <div class="forms" role="radiogroup" aria-label="Disposizione">${Object.keys(FORMS).map(f => `<button type="button" role="radio" data-form="${f}" aria-checked="${c.forma === f}">${layHTML(c, f)}<span class="lname">${FORMS[f].name}</span></button>`).join('')}</div>
     <div class="spots">${FORMS[c.forma].spots.map((_, i) => spotHTML(c, i)).join('')}</div>
     <div class="row"><span class="tile-gap"></span><span class="name">Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span>${optionHTML('open', c.apri, 'tesori', 'data-open')}</div>
+    <div class="row"><span class="tile-gap"></span><span class="name">Sistema lo schermo anche con «Prepara»<small>Quando prepari l’adunanza, lo schermo si sistema da solo. Vale solo per questo computer.</small></span>${optionHTML('open', c.conPrepara, 'tesori', 'data-withprep')}</div>
   </section>`;
 }
 const SAY = {
   manca: n => `${n} non è installato su questo computer.`,
   chiuso: n => `${n} è chiuso: aprilo e premi di nuovo.`,
   lento: n => `${n} ci mette tanto ad aprirsi: quando è pronto, premi di nuovo.`,
-  intero: n => `${n} è a schermo intero: premi Esc, poi di nuovo «Sistema lo schermo».`,
+  intero: n => `${n} è a schermo intero: non lo tocco. Se lo vuoi in un posto, esci dallo schermo intero e premi di nuovo.`,
   riunione: () => 'Quando entri nella riunione di Zoom, la sistemo da sola.',
+  altro: n => `${n} è sull’altro schermo: lì non lo tocco. Se lo vuoi qui, trascinalo su questo schermo e premi di nuovo.`,
 };
 /* Zoom aperto ma senza riunione: si aspetta la riunione (fino a 5 minuti) e poi si sistema tutto una volta sola. */
 let meetingWait = null;
@@ -1061,16 +1064,27 @@ function waitMeeting() {
   }, 3000);
 }
 function setInfo(t) { const n = $('setInfo'); if (n) n.textContent = t; }
-async function arrangeScreen(open = true) {
+/* Dal tasto in alto: la scritta del tasto dice a che punto è; se serve fare qualcosa, una finestra lo spiega. */
+function arrangeLabel(t) { const n = $('btnArrange'); if (n) { n.querySelector('.txt').textContent = t; } }
+async function arrangeScreen(open = true, quiet = false) {
   const b = $('setGo'), c = screenSet();
   if (b) b.disabled = true;
+  const top = !prep.classList.contains('settings');
+  if (top) { arrangeLabel('Sistemo…'); $('btnArrange').disabled = true; }
   setInfo(c.apri && open ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
   let r = {};
   try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify({ forma: c.forma, posti: c.posti, apri: c.apri && open }) })).json(); } catch (e) { r = { error: 'errore' }; }
   if (b) b.disabled = false;
-  if (r.error) return setInfo(r.error === 'windows' ? 'Funziona sui computer con Windows.' : 'Non è riuscito: riprova.');
-  const notes = c.posti.filter(id => id && r[id] && r[id] !== 'ok').map(id => SAY[r[id]] && SAY[r[id]](appName(c, id))).filter(Boolean);
+  const notes = r.error ? [r.error === 'windows' ? 'Funziona sui computer con Windows.' : 'Non è riuscito: riprova.']
+    : c.posti.filter(id => id && r[id] && r[id] !== 'ok').map(id => SAY[r[id]] && SAY[r[id]](appName(c, id))).filter(Boolean);
   setInfo(notes.length ? notes.join(' ') : 'Fatto: tutto al suo posto.');
+  if (top) {
+    $('btnArrange').disabled = false;
+    arrangeLabel(notes.length ? 'Sistema schermo' : 'Sistemato');
+    clearTimeout(arrangeLabel.t); arrangeLabel.t = setTimeout(() => arrangeLabel('Sistema schermo'), 2500);
+    if (notes.length && open && !quiet) openDialog(`<h2>${tile({ icon: 'split' })}Sistema schermo</h2><p>${notes.map(esc).join('<br>')}</p><div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Ho capito</button></div>`, null, d => d.classList.add('ask'));
+  }
+  if (r.error) return;
   if (r.zoom === 'riunione') waitMeeting();
 }
 /* Un programma qualsiasi, scelto fra quelli aperti in questo momento. */
@@ -1129,7 +1143,7 @@ function showSettings() {
     <header class="prep-top"><div class="prep-head"><button class="back" data-act="setclose" aria-label="Chiudi le impostazioni" title="Chiudi">${ICONS.prev}</button><h2 id="setT">Impostazioni</h2>
       <div class="prep-tiles" aria-hidden="true">${tile({ icon: 'screen' })}${tile({ icon: 'steps' })}</div></div></header>
     <div class="prep-body set-body"></div>
-    <div class="foot"><div class="info" id="setInfo" aria-live="polite"></div><button class="btn main" id="setGo" data-act="arrange">${canArrange ? 'Sistema lo schermo' : 'Sistema lo schermo'}</button></div></section>`;
+    <div class="foot"><div class="info" id="setInfo" aria-live="polite"></div><button class="btn main" data-act="setclose">Fatto</button></div></section>`;
   prep.hidden = false;
   document.querySelector('.top').inert = view.inert = true;
   drawSettings();
@@ -1143,6 +1157,8 @@ prep.addEventListener('click', e => {
   const f = e.target.closest('[data-form]'), o = e.target.closest('[data-open]');
   if (f) { const c = screenSet(); c.forma = f.dataset.form; saveScreen(c); drawSettings(); return; }
   if (o) { const c = screenSet(); c.apri = !c.apri; saveScreen(c); o.setAttribute('aria-pressed', c.apri); return; }
+  const w = e.target.closest('[data-withprep]');
+  if (w) { const c = screenSet(); c.conPrepara = !c.conPrepara; saveScreen(c); w.setAttribute('aria-pressed', c.conPrepara); return; }
 });
 prep.addEventListener('change', e => {
   if (!prep.classList.contains('settings')) return;
@@ -1458,7 +1474,7 @@ Sync.listeners.push(st => {
 });
 
 (async function init() {
-  $('ipadIcon').innerHTML = tile({ icon: 'screen' }, 'draw'); $('listIcon').innerHTML = ICONS.list; $('gearIcon').innerHTML = ICONS.gear; $('btnHome').innerHTML = ICONS.prev; $('phoneIcon').innerHTML = tile({ icon: 'remote' }, 'draw');
+  $('ipadIcon').innerHTML = tile({ icon: 'screen' }, 'draw'); $('listIcon').innerHTML = ICONS.list; $('gearIcon').innerHTML = ICONS.gear; $('arrangeIcon').innerHTML = tile({ icon: 'split' }, 'draw'); $('btnHome').innerHTML = ICONS.prev; $('phoneIcon').innerHTML = tile({ icon: 'remote' }, 'draw');
   $('splashIcon').innerHTML = logo('open');
   setTimeout(() => reveal(), 2500);      // anche se il motore non risponde
   try { settings = await (await fetch('/api/settings')).json() || {}; } catch (e) {}
