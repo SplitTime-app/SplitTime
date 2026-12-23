@@ -11,7 +11,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
 OUT = os.environ.get("SPLITTIME_USCITA") or os.path.join(ROOT, "aggiornamento")
-KEY = os.environ.get("SPLITTIME_CHIAVE") or os.path.expanduser("~/Chiave Split Time/chiave-privata.pem")
+KEY = os.environ.get("SPLITTIME_CHIAVE") or os.path.expanduser("~/SPLITTIME/Chiave/chiave-privata.pem")
 sys.path.insert(0, APP)
 from aggiorna import signed      # noqa: E402
 from versione import VERSIONE    # noqa: E402
