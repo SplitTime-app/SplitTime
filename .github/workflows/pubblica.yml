@@ -13,7 +13,7 @@ concurrency: pubblica
 jobs:
   windows:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -33,7 +33,29 @@ jobs:
         shell: pwsh
         run: ./windows/prova.ps1
       - uses: actions/upload-artifact@v4
+        id: installer
         with: { name: Installa SplitTime, path: uscita/*.exe }
+      # Firma gratuita di SignPath, solo per le versioni per tutti.
+      # Si accende quando nelle impostazioni del repository c'è la variabile SIGNPATH_ORGANIZATION_ID.
+      - name: Firma con SignPath
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+          organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+          project-slug: SplitTime
+          signing-policy-slug: release-signing
+          github-artifact-id: '${{ steps.installer.outputs.artifact-id }}'
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmato
+      - name: Usa il programma firmato
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem firmato -Recurse -Filter '*.exe' | Select-Object -First 1
+          if ((Get-AuthenticodeSignature $f.FullName).Status -ne 'Valid') { throw 'La firma non e'' valida' }
+          Copy-Item $f.FullName 'uscita/Installa SplitTime.exe' -Force
       - name: Pubblica per la prova
         if: github.ref == 'refs/heads/main'
         shell: pwsh
