@@ -1129,9 +1129,13 @@ function congHTML(c, i) {
 }
 let congList = [];
 function congGroup() {
-  return `<section class="group sec rise" style="--i:2"><div class="group-head set-cong">${ui('steps')}<span>Congregazioni</span></div>
-    <p class="set-note">Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
-    <div class="congs">${congList.length ? congList.map(congHTML).join('') : '<p class="set-note empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>'}</div>
+  const head = `<div class="group-head set-cong">${ui('steps')}<span>Congregazioni</span></div>`;
+  if (!congList.length) return `<section class="group sec rise" style="--i:2">${head}
+    <button class="cong-empty" data-act="addcong">${tile({ icon: 'steps' }, 'cong-tile')}<span class="txt"><b>Aggiungi la tua congregazione</b><small>Con giorno e ora delle adunanze, all’apertura SplitTime propone da solo quella di oggi.</small></span><span class="plus">${ui('plus')}</span></button>
+  </section>`;
+  return `<section class="group sec rise" style="--i:2">${head}
+    <p class="set-note">All’apertura SplitTime propone da solo l’adunanza di oggi. Il nome si vede solo su questo computer.</p>
+    <div class="congs">${congList.map(congHTML).join('')}</div>
     ${congList.length < CONG_MAX ? `<div class="row parts own-add"><button class="addpart" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></div>` : ''}
   </section>`;
 }
