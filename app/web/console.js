@@ -94,6 +94,8 @@ function openDialog(html, onClick, onOpen) {
   return new Promise(resolve => {
     const d = document.createElement('dialog');
     d.innerHTML = html;
+    d.classList.add('quiet');      // il tasto già scelto non ha l'anello blu: compare solo se si usa la tastiera
+    d.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) d.classList.remove('quiet'); });
     d.addEventListener('click', e => {
       const r = e.target.closest('[data-r]');
       if (r) d.close(r.dataset.r); else if (onClick) onClick(e, d);
@@ -1118,9 +1120,10 @@ function setSpot(c, i, id) {
 
 /* ---------- Congregazioni ---------- */
 function congHTML(c, i) {
+  const name = c.name || 'questa congregazione';
   return `<div class="cong" data-cong="${i}">
-    <div class="row"><span class="tile-gap"></span><span class="name"><input class="field text cong-name" data-c="${i}" data-p="name" maxlength="40" placeholder="Nome della congregazione" value="${esc(c.name || '')}" aria-label="Nome della congregazione"></span>
-      <button class="away" data-act="delcong" data-c="${i}" aria-label="Togli questa congregazione" title="Togli questa congregazione">${ICONS.bin}</button></div>
+    <div class="row cong-head">${tile({ icon: 'steps' }, 'cong-tile')}<span class="name"><input class="field text cong-name" data-c="${i}" data-p="name" maxlength="40" placeholder="Nome della congregazione" value="${esc(c.name || '')}" autocomplete="off" aria-label="Nome della congregazione"></span>
+      <button class="away" data-act="delcong" data-c="${i}" aria-label="Togli ${esc(name)}" title="Togli">${ICONS.close}</button></div>
     ${Object.keys(KINDS).map(k => `<div class="row">${k === 'infra' ? tile({ section: 'tesori' }) : tile({ icon: 'talk' })}<span class="name">${KINDS[k]}</span>${dayHTML(i, k, c[k].day)}<input class="field time" type="time" data-c="${i}" data-k="${k}" data-p="time" value="${esc(c[k].time || '')}" aria-label="Ora: ${KINDS[k]}"></div>`).join('')}
   </div>`;
 }
@@ -1129,7 +1132,7 @@ function congGroup() {
   return `<section class="group sec rise" style="--i:2"><div class="group-head set-cong">${ui('steps')}<span>Congregazioni</span></div>
     <p class="set-note">Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
     <div class="congs">${congList.length ? congList.map(congHTML).join('') : '<p class="set-note empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>'}</div>
-    ${congList.length < CONG_MAX ? `<div class="row parts"><button class="addpart" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></div>` : ''}
+    ${congList.length < CONG_MAX ? `<div class="row parts own-add"><button class="addpart" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></div>` : ''}
   </section>`;
 }
 const saveCongs = () => { if (congList.length) settings.cong = congList; else delete settings.cong; saveSettings(); drawToday(); };
@@ -1140,7 +1143,7 @@ function drawSettings() {
   if (!body) return;
   const scroll = body.scrollTop;
   body.innerHTML = `<div class="sheet">${screenGroup(screenSet())}${congGroup()}</div>`;
-  body.scrollTop = scroll;
+  if (scroll) body.scrollTop = scroll;      // toccarlo quando è in cima fa lampeggiare la barra
 }
 function showSettings() {
   if (!prep.hidden) return;
