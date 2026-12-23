@@ -585,4 +585,16 @@ body:not([data-screen="home"]) #btnGear, body:not([data-screen]) #btnGear { disp
 .other-app { display: grid; padding: 10px 14px; border-radius: 14px; background: var(--fill); transition: background-color .2s; } .other-app:hover { background: var(--fill-2); } .other-app small { color: var(--muted); font-size: 13px; }
 @media (max-width: 699px) { .forms { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .lname { font-size: 12px; } .field.pick { min-width: 0; max-width: 150px; } }
 
-#btnArrange .ic .tile { background: none; color: #5a6fa0; } @media (prefers-color-scheme: dark) { #btnArrange .ic .tile { color: #9fb2dc; } }
+/* Telecomando e Sistema schermo in una capsula sola: due tasti tondi, il nome sotto al passaggio del mouse */
+.tools { display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 4px; border-radius: 23px; background: var(--surface); box-shadow: var(--shadow); }
+.tools :is(#phone, #btnArrange) { position: relative; width: 38px; height: 38px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; box-shadow: none; background: none; }
+.tools :is(#phone, #btnArrange) .ic, .tools :is(#phone, #btnArrange) .tile { width: 32px; height: 32px; }
+.tools :is(#phone, #btnArrange) .tile { background: none; transition: color .25s; }
+#btnArrange .tile { color: #5a6fa0; } @media (prefers-color-scheme: dark) { #btnArrange .tile { color: #9fb2dc; } }
+.tools #phone:is(:hover, :focus-visible) { background: #3a7d6e; } .tools #btnArrange:is(:hover, :focus-visible) { background: #5a6fa0; } #btnArrange:is(:hover, :focus-visible) .tile { color: #fff; }
+.tools :is(#phone, #btnArrange) .txt { position: absolute; z-index: 5; top: calc(100% + 13px); left: 50%; padding: 7px 13px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -6px); transition: opacity .2s, transform .3s var(--ease); }
+.tools :is(#phone, #btnArrange):is(:hover, :focus-visible) .txt, #btnArrange.busy .txt { opacity: 1; transform: translate(-50%, 0); }
+.seg.count { grid-template-columns: repeat(3, 52px); margin: 0; grid-column: 3 / -1; }
+.seg.count::before { width: calc((100% - 6px) / 3); } .seg.count[data-v="2"]::before { transform: translateX(200%); }
+.seg.count button { padding: 0; height: 36px; font-size: 16px; }
+.forms:has(> :only-child) { grid-template-columns: minmax(0, calc((100% - 20px) / 3)); }

@@ -477,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"riunione": schermo.meeting(windows.console_windows())})
                 if data.get("elenco"):      # i programmi aperti, per sceglierne uno
                     return self.send_json({"programmi": schermo.programs(windows.console_windows())})
-                posti = [str(p) for p in data.get("posti") or [] if isinstance(p, str)][:3]
+                posti = [str(p) for p in data.get("posti") or [] if isinstance(p, str)][:4]
                 return self.send_json(schermo.arrange(windows.console_windows(), str(data.get("forma") or "grande"), posti,
                                                       bool(data.get("apri", True)), layout=str(data.get("layout") or "")))
             except Exception as e:

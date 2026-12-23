@@ -6,39 +6,32 @@ import subprocess
 import time
 from ctypes import wintypes
 
-# Forme: dove stanno i posti, in frazioni dello schermo (sinistra, alto, larghezza, altezza)
+# Forme: dove stanno i posti, in frazioni dello schermo (sinistra, alto, larghezza, altezza). Il primo posto è il più grande.
 FORMS = {
-    "grande": [(0, 0, .5, 1), (.5, 0, .5, .5), (.5, .5, .5, .5)],
-    "colonne": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
     "due": [(0, 0, .5, 1), (.5, 0, .5, 1)],
+    "due-grande": [(0, 0, 2 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
+    "due-righe": [(0, 0, 1, .5), (0, .5, 1, .5)],
+    "grande": [(0, 0, .5, 1), (.5, 0, .5, .5), (.5, .5, .5, .5)],
+    "grande-destra": [(.5, 0, .5, 1), (0, 0, .5, .5), (0, .5, .5, .5)],
+    "colonne": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
+    "quattro": [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .5, .5), (.5, .5, .5, .5)],
 }
-HALVES = [(0, 0, .5, 1), (.5, 0, .5, 1)]
+# Se qualche posto resta vuoto, chi c'è si divide lo schermo così
+FEWER = {1: [(0, 0, 1, 1)], 2: FORMS["due"], 3: FORMS["grande"]}
 # Impostazione della 1.1.7: solo il nome della disposizione
 OLD = {"jw": ["jw", "zoom", "splittime"], "zoom": ["zoom", "jw", "splittime"], "splittime": ["splittime", "zoom", "jw"], "colonne": ["zoom", "jw", "splittime"]}
 
 
 def spots(form, posti):
     """Programma -> posto. Un posto vuoto non lascia un buco: chi resta si allarga."""
-    form = form if form in FORMS else "grande"
-    places = FORMS[form]
-    chosen, seen = [], set()
-    for i, p in enumerate((posti or [])[:len(places)]):
-        if p and p not in seen:
-            seen.add(p)
-            chosen.append((i, p))
-    if form == "colonne" and len(chosen) == 2:
-        return {p: HALVES[k] for k, (_, p) in enumerate(chosen)}
-    if form == "grande" and len(chosen) == 2 and chosen[0][0] == 0:
-        return {chosen[0][1]: places[0], chosen[1][1]: HALVES[1]}
-    if len(chosen) == 1:
-        return {chosen[0][1]: (0, 0, 1, 1)}
-    return {p: places[i] for i, p in chosen}
-
-user32 = ctypes.windll.user32 if os.name == "nt" else None
-
-
-class INFO(ctypes.Structure):
-    _fields_ = [("size", wintypes.DWORD), ("area", wintypes.RECT), ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
+    places = FORMS.get(form) or FORMS["grande"]
+    chosen = []
+    for p in (posti or [])[:len(places)]:
+        if p and p not in chosen:
+            chosen.append(p)
+    if len(chosen) < len(places):
+        places = FEWER.get(len(chosen), [])
+    return dict(zip(chosen, places))
 
 
 def _rect(r):

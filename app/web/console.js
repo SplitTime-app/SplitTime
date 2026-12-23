@@ -989,11 +989,18 @@ const dayHTML = (i, k, v) => `<select class="field pick" data-c="${i}" data-k="$
 
 /* ---------- Sistema lo schermo ----------
    Forma (dove stanno i posti) e cosa c'è in ogni posto. Zoom = la finestra della riunione. */
+const Q = [[0, 0, 50, 50], [50, 0, 50, 50], [0, 50, 50, 50], [50, 50, 50, 50]];
 const FORMS = {
-  grande: { name: 'Uno grande e due piccoli', spots: [[0, 0, 50, 100], [50, 0, 50, 50], [50, 50, 50, 50]], where: ['Grande, a sinistra', 'In alto a destra', 'In basso a destra'] },
-  colonne: { name: 'Tre colonne', spots: [[0, 0, 33.33, 100], [33.33, 0, 33.34, 100], [66.67, 0, 33.33, 100]], where: ['A sinistra', 'Al centro', 'A destra'] },
-  due: { name: 'Due metà', spots: [[0, 0, 50, 100], [50, 0, 50, 100]], where: ['A sinistra', 'A destra'] },
+  due: { n: 2, name: 'Metà e metà', spots: [[0, 0, 50, 100], [50, 0, 50, 100]], where: ['A sinistra', 'A destra'] },
+  'due-grande': { n: 2, name: 'Uno più largo', spots: [[0, 0, 66.67, 100], [66.67, 0, 33.33, 100]], where: ['Largo, a sinistra', 'Stretto, a destra'] },
+  'due-righe': { n: 2, name: 'Sopra e sotto', spots: [[0, 0, 100, 50], [0, 50, 100, 50]], where: ['Sopra', 'Sotto'] },
+  grande: { n: 3, name: 'Grande a sinistra', spots: [[0, 0, 50, 100], [50, 0, 50, 50], [50, 50, 50, 50]], where: ['Grande, a sinistra', 'In alto a destra', 'In basso a destra'] },
+  'grande-destra': { n: 3, name: 'Grande a destra', spots: [[50, 0, 50, 100], [0, 0, 50, 50], [0, 50, 50, 50]], where: ['Grande, a destra', 'In alto a sinistra', 'In basso a sinistra'] },
+  colonne: { n: 3, name: 'Tre colonne', spots: [[0, 0, 33.33, 100], [33.33, 0, 33.34, 100], [66.67, 0, 33.33, 100]], where: ['A sinistra', 'Al centro', 'A destra'] },
+  quattro: { n: 4, name: 'Quattro quarti', spots: Q, where: ['In alto a sinistra', 'In alto a destra', 'In basso a sinistra', 'In basso a destra'] },
 };
+const FEWER = { 1: [[0, 0, 100, 100]], 2: FORMS.due.spots, 3: FORMS.grande.spots };
+const formsOf = n => Object.keys(FORMS).filter(f => FORMS[f].n === n);
 const APPS = { zoom: 'Riunione Zoom', jw: 'JW Library', splittime: 'SplitTime' };
 const OLD_LAYOUTS = { jw: ['jw', 'zoom', 'splittime'], zoom: ['zoom', 'jw', 'splittime'], splittime: ['splittime', 'zoom', 'jw'], colonne: ['zoom', 'jw', 'splittime'] };
 function screenSet() {
@@ -1003,7 +1010,9 @@ function screenSet() {
     if (OLD_LAYOUTS[old]) { c.posti = OLD_LAYOUTS[old].slice(); c.forma = old === 'colonne' ? 'colonne' : 'grande'; }
   }
   delete c.layout;
-  while (c.posti.length < 3) c.posti.push('');
+  if (!FORMS[c.forma]) c.forma = 'grande';
+  c.posti = c.posti.slice(0, FORMS[c.forma].n);
+  while (c.posti.length < FORMS[c.forma].n) c.posti.push('');
   return c;
 }
 const saveScreen = c => { settings.schermo = c; saveSettings(); };
@@ -1011,18 +1020,16 @@ const appName = (c, id) => APPS[id] || c.altri[id] || '';
 const shortName = (c, id) => id === 'splittime' ? 'Split<wbr>Time' : id === 'zoom' ? 'Riunione<wbr> Zoom' : esc(appName(c, id));
 /* Dove va davvero ogni programma: un posto vuoto non lascia un buco, chi resta si allarga (come fa il motore). */
 function realSpots(form, posti) {
-  const places = FORMS[form].spots, seen = new Set(), chosen = [];
-  posti.slice(0, places.length).forEach((p, i) => { if (p && !seen.has(p)) { seen.add(p); chosen.push([i, p]); } });
-  const half = [[0, 0, 50, 100], [50, 0, 50, 100]];
-  if (form === 'colonne' && chosen.length === 2) return chosen.map(([, p], k) => [p, half[k]]);
-  if (form === 'grande' && chosen.length === 2 && chosen[0][0] === 0) return [[chosen[0][1], places[0]], [chosen[1][1], half[1]]];
-  if (chosen.length === 1) return [[chosen[0][1], [0, 0, 100, 100]]];
-  return chosen.map(([i, p]) => [p, places[i]]);
+  let places = FORMS[form].spots;
+  const chosen = [...new Set(posti.slice(0, places.length).filter(Boolean))];
+  if (chosen.length < places.length) places = FEWER[chosen.length] || [];
+  return chosen.map((p, i) => [p, places[i]]);
 }
 function layHTML(c, form, mark = -1) {
   const box = ([x, y, w, h]) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
   if (mark >= 0) return `<span class="lay">${FORMS[form].spots.map((r, i) => `<i class="${i === mark ? 'mark' : ''}" style="${box(r)}"></i>`).join('')}</span>`;
-  return `<span class="lay">${realSpots(form, c.posti).map(([id, r]) => `<i class="${APPS[id] ? id : 'other'}" style="${box(r)}"><b>${shortName(c, id)}</b></i>`).join('')}</span>`;
+  const posti = form === c.forma ? c.posti : realSpots(c.forma, c.posti).map(([id]) => id);      // le altre forme: con i programmi di adesso
+  return `<span class="lay">${FORMS[form].spots.map((r, i) => { const id = posti[i]; return `<i class="${!id ? 'empty' : APPS[id] ? id : 'other'}" style="${box(r)}">${id ? `<b>${shortName(c, id)}</b>` : ''}</i>`; }).join('')}</span>`;
 }
 function spotHTML(c, i) {
   const id = c.posti[i], known = Object.keys(APPS).concat(Object.keys(c.altri));
@@ -1036,7 +1043,9 @@ function spotHTML(c, i) {
 function screenGroup(c) {
   return `<section class="group sec rise" style="--i:1"><div class="group-head set-screen">${ui('screen')}<span>Schermo</span></div>
     <p class="set-note">Scegli dove mettere i programmi. Poi basta premere «Sistema schermo», in alto.</p>
-    <div class="forms" role="radiogroup" aria-label="Disposizione">${Object.keys(FORMS).map(f => `<button type="button" role="radio" data-form="${f}" aria-checked="${c.forma === f}">${layHTML(c, f)}<span class="lname">${FORMS[f].name}</span></button>`).join('')}</div>
+    <div class="row"><span class="tile-gap"></span><span class="name">Quanti programmi</span>
+      <div class="seg count" role="radiogroup" aria-label="Quanti programmi" data-v="${FORMS[c.forma].n - 2}">${[2, 3, 4].map(n => `<button type="button" role="radio" data-count="${n}" aria-checked="${FORMS[c.forma].n === n}" class="${FORMS[c.forma].n === n ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="forms" role="radiogroup" aria-label="Disposizione">${formsOf(FORMS[c.forma].n).map(f => `<button type="button" role="radio" data-form="${f}" aria-checked="${c.forma === f}">${layHTML(c, f)}<span class="lname">${FORMS[f].name}</span></button>`).join('')}</div>
     <div class="spots">${FORMS[c.forma].spots.map((_, i) => spotHTML(c, i)).join('')}</div>
     <div class="row"><span class="tile-gap"></span><span class="name">Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span>${optionHTML('open', c.apri, 'tesori', 'data-open')}</div>
     <div class="row"><span class="tile-gap"></span><span class="name">Sistema lo schermo anche con «Prepara»<small>Quando prepari l’adunanza, lo schermo si sistema da solo. Vale solo per questo computer.</small></span>${optionHTML('open', c.conPrepara, 'tesori', 'data-withprep')}</div>
@@ -1065,7 +1074,7 @@ function waitMeeting() {
 }
 function setInfo(t) { const n = $('setInfo'); if (n) n.textContent = t; }
 /* Dal tasto in alto: la scritta del tasto dice a che punto è; se serve fare qualcosa, una finestra lo spiega. */
-function arrangeLabel(t) { const n = $('btnArrange'); if (n) { n.querySelector('.txt').textContent = t; } }
+function arrangeLabel(t) { const n = $('btnArrange'); if (n) { n.querySelector('.txt').textContent = t; n.classList.toggle('busy', t !== 'Sistema schermo'); } }
 async function arrangeScreen(open = true, quiet = false) {
   const b = $('setGo'), c = screenSet();
   if (b) b.disabled = true;
@@ -1156,6 +1165,17 @@ prep.addEventListener('click', e => {
   if (!prep.classList.contains('settings')) return;
   const f = e.target.closest('[data-form]'), o = e.target.closest('[data-open]');
   if (f) { const c = screenSet(); c.forma = f.dataset.form; saveScreen(c); drawSettings(); return; }
+  const k = e.target.closest('[data-count]');
+  if (k) {
+    const c = screenSet(), n = +k.dataset.count;
+    if (n === FORMS[c.forma].n) return;
+    // si tengono i programmi scelti; se ne servono di più, si aggiungono quelli che SplitTime conosce
+    const have = c.posti.filter(Boolean), more = ['jw', 'zoom', 'splittime', ...Object.keys(c.altri)].filter(x => !have.includes(x));
+    c.forma = formsOf(n)[0];
+    c.posti = have.concat(more).slice(0, n);
+    while (c.posti.length < n) c.posti.push('');
+    saveScreen(c); drawSettings(); return;
+  }
   if (o) { const c = screenSet(); c.apri = !c.apri; saveScreen(c); o.setAttribute('aria-pressed', c.apri); return; }
   const w = e.target.closest('[data-withprep]');
   if (w) { const c = screenSet(); c.conPrepara = !c.conPrepara; saveScreen(c); w.setAttribute('aria-pressed', c.conPrepara); return; }
