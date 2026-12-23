@@ -34,6 +34,13 @@ def spots(form, posti):
     return dict(zip(chosen, places))
 
 
+user32 = ctypes.windll.user32 if os.name == "nt" else None
+
+
+class INFO(ctypes.Structure):
+    _fields_ = [("size", wintypes.DWORD), ("area", wintypes.RECT), ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
+
+
 def _rect(r):
     return (r.left, r.top, r.right, r.bottom)
 
