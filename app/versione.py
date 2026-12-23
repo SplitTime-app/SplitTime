@@ -1,9 +1,10 @@
-VERSIONE = "1.1.6"
+VERSIONE = "1.1.7"
 
 # Cosa è cambiato in questa versione: si vede una volta, la prima apertura dopo l'aggiornamento.
 # Frasi brevi, per chi usa il programma, non per chi lo scrive.
 NOVITA = [
-    "Nuovo ingranaggio in alto: scrivi le tue congregazioni con giorno e ora delle adunanze.",
+    "Nuovo «Sistema lo schermo» nell’ingranaggio: mette Zoom, JW Library e SplitTime ognuno al suo posto, con un tasto. Scegli tu la disposizione.",
+    "Nell’ingranaggio scrivi anche le tue congregazioni con giorno e ora delle adunanze.",
     "All’apertura SplitTime propone da solo l’adunanza di oggi, con l’orario già scritto: basta premere «Prepara».",
     "Quando c’è un aggiornamento, «Aggiorna adesso» lo installa in pochi secondi e ritrovi tutto com’era.",
 ]

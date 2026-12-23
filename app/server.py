@@ -356,6 +356,7 @@ class Handler(BaseHTTPRequestHandler):
                 "host": host, "ip": ip, "port": PORT,
                 "urls": [f"http://{host}:{PORT}/timer", f"http://{ip}:{PORT}/timer"],
                 "qr": qr.svg(f"http://{ip}:{PORT}/timer"),
+                "schermo": os.name == "nt",      # «Sistema lo schermo» c'è solo su Windows
             })
         if path == "/api/ipad":
             with lock:
@@ -463,6 +464,19 @@ class Handler(BaseHTTPRequestHandler):
                 if data["account"] != windows.account():      # la finestra si aprirebbe nell'altro account, dove non la vede
                     return self.send_json({"fatto": "altro account"})
             return self.send_json({"fatto": Life.open()})
+        if path == "/api/schermo":
+            if os.name != "nt":
+                return self.send_json({"error": "windows"})
+            if not self.is_local():      # solo dal computer, non dal telefono
+                return self.send_json({"error": "non permesso"}, 403)
+            import schermo
+            import windows
+            data = data if isinstance(data, dict) else {}
+            try:
+                return self.send_json(schermo.arrange(windows.console_windows(), str(data.get("layout") or ""), bool(data.get("apri", True))))
+            except Exception as e:
+                journal(f"sistema lo schermo: {e!r}")
+                return self.send_json({"error": "errore"})
         if path == "/api/riavvia" and Life.updates:
             if not Life.updates.ready():
                 return self.send_json({"error": "niente"})

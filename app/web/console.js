@@ -807,7 +807,7 @@ document.addEventListener('click', async e => {
     case 'pick': if (openCard) openCard.node.style.opacity = ''; openCard = cardPose(b); openSheet(b.dataset.id + (visit ? '-sorv' : '')); break;
     case 'own': openCard = null; openSheet('mio'); break;
     case 'today': { const m = todayMeeting(); if (!m) { drawToday(); break; } openCard = null; openSheet(m.kind + (visit ? '-sorv' : ''), { start: m.time, cong: m.cong }); break; }
-    case 'cong': showCongs(); break;
+    case 'cong': showSettings(); break;
     case 'version': showVersion(); break;
     case 'addown': {
       if (D.items.length >= OWN_MAX) break;
@@ -983,19 +983,22 @@ function congHTML(c, i) {
     ${Object.keys(KINDS).map(k => `<div class="cong-row"><span>${KINDS[k]}</span>${dayHTML(i, k, c[k].day)}<input class="field time" type="time" data-c="${i}" data-k="${k}" data-p="time" value="${esc(c[k].time || '')}" aria-label="Ora: ${KINDS[k]}"></div>`).join('')}
   </div>`;
 }
-async function showCongs() {
+async function showSettings() {
   const list = congs().map(c => JSON.parse(JSON.stringify(c)));
   const draw = d => {
     d.querySelector('.congs').innerHTML = list.length ? list.map(congHTML).join('') : '<p class="cong-empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>';
     d.querySelector('[data-act="addcong"]').hidden = list.length >= CONG_MAX;
   };
   const save = () => { if (list.length) settings.cong = list; else delete settings.cong; saveSettings(); drawToday(); };
-  await openDialog(`<h2>${ICONS.gear}Congregazioni</h2>
+  await openDialog(`<h2>${ICONS.gear}Impostazioni</h2>
+    ${canArrange ? screenHTML() : ''}
+    <section class="set"><h3>Congregazioni</h3>
     <p>Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
     <div class="congs"></div>
-    <button class="addpart addcong" data-act="addcong">${ui('plus')}Aggiungi congregazione</button>
+    <button class="addpart addcong" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></section>
     <div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Fatto</button></div>`,
   (e, d) => {
+    if (screenClick(e, d)) return;
     const b = e.target.closest('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'addcong' && list.length < CONG_MAX) {
@@ -1005,7 +1008,7 @@ async function showCongs() {
     if (b.dataset.act === 'delcong') { list.splice(+b.dataset.c, 1); draw(d); save(); }
   },
   d => {
-    d.classList.add('ask', 'congbox'); draw(d);
+    d.classList.add('ask', 'congbox', 'setbox'); draw(d); requestAnimationFrame(() => { d.scrollTop = 0; });
     d.addEventListener('change', e => {
       const f = e.target.closest('[data-p]');
       if (!f) return;
@@ -1016,6 +1019,55 @@ async function showCongs() {
     });
   });
   drawToday();
+}
+
+/* ================= SISTEMA LO SCHERMO =================
+   Zoom, JW Library e SplitTime ognuno al suo posto, con un tasto. Solo su Windows: lo fa il motore. */
+const LAYOUTS = {
+  jw: { name: 'JW Library grande', spots: { jw: [0, 0, 50, 100], zoom: [50, 0, 50, 50], splittime: [50, 50, 50, 50] } },
+  zoom: { name: 'Zoom grande', spots: { zoom: [0, 0, 50, 100], jw: [50, 0, 50, 50], splittime: [50, 50, 50, 50] } },
+  colonne: { name: 'Tre colonne', spots: { zoom: [0, 0, 33.33, 100], jw: [33.33, 0, 33.34, 100], splittime: [66.67, 0, 33.33, 100] } },
+  splittime: { name: 'SplitTime grande', spots: { splittime: [0, 0, 50, 100], zoom: [50, 0, 50, 50], jw: [50, 50, 50, 50] } },
+};
+const APPS = { zoom: 'Zoom', jw: 'JW Library', splittime: 'SplitTime' };
+const screenSet = () => ({ layout: 'jw', apri: true, ...(settings.schermo || {}) });
+const miniHTML = id => `<span class="lay">${Object.entries(LAYOUTS[id].spots).map(([k, [x, y, w, h]]) => `<i class="${k}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${k === 'splittime' ? 'Split<wbr>Time' : APPS[k]}</b></i>`).join('')}</span>`;
+function screenHTML() {
+  const c = screenSet();
+  return `<section class="set"><h3>Schermo</h3>
+    <p>Scegli come mettere Zoom, JW Library e SplitTime. Poi basta un tasto.</p>
+    <div class="layouts" role="radiogroup" aria-label="Disposizione">${Object.keys(LAYOUTS).map(id => `<button type="button" role="radio" data-layout="${id}" aria-checked="${c.layout === id}">${miniHTML(id)}<span class="lname">${LAYOUTS[id].name}</span></button>`).join('')}</div>
+    <button type="button" class="trial" data-open aria-pressed="${c.apri}"><span>Apri Zoom e JW Library se sono chiusi<small>Zoom si apre sulla sua pagina iniziale: nella riunione entri tu.</small></span><i></i></button>
+    <div class="arrange"><button class="btn main" data-arrange>${ui('screen')}Sistema lo schermo</button><p class="state arrange-state" aria-live="polite"></p></div></section>`;
+}
+const SAY = {
+  manca: n => `${APPS[n]} non è installato su questo computer.`,
+  chiuso: n => `${APPS[n]} è chiuso: aprilo e premi di nuovo.`,
+  lento: n => `${APPS[n]} ci mette tanto ad aprirsi: quando è pronto, premi di nuovo.`,
+  intero: n => `${APPS[n]} è a schermo intero: premi Esc in ${APPS[n]}, poi di nuovo «Sistema lo schermo».`,
+};
+async function arrangeScreen(d) {
+  const say = t => { const n = d && d.querySelector('.arrange-state'); if (n) n.textContent = t; };
+  const b = d && d.querySelector('[data-arrange]'), c = screenSet();
+  if (b) b.disabled = true;
+  say(c.apri ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
+  let r = {};
+  try { r = await (await fetch('/api/schermo', { method: 'POST', body: JSON.stringify(c) })).json(); } catch (e) { r = { error: 'errore' }; }
+  if (b) b.disabled = false;
+  if (r.error) return say('Non è riuscito: riprova.');
+  const notes = Object.keys(APPS).filter(n => r[n] && r[n] !== 'ok').map(n => SAY[r[n]] && SAY[r[n]](n)).filter(Boolean);
+  say(notes.length ? notes.join(' ') : 'Fatto: tutto al suo posto.');
+}
+function screenClick(e, d) {
+  const l = e.target.closest('[data-layout]'), o = e.target.closest('[data-open]'), a = e.target.closest('[data-arrange]');
+  if (l) {
+    settings.schermo = { ...screenSet(), layout: l.dataset.layout }; saveSettings();
+    d.querySelectorAll('[data-layout]').forEach(x => x.setAttribute('aria-checked', x === l));
+    return true;
+  }
+  if (o) { const on = !screenSet().apri; settings.schermo = { ...screenSet(), apri: on }; saveSettings(); o.setAttribute('aria-pressed', on); return true; }
+  if (a) { arrangeScreen(d); return true; }
+  return false;
 }
 
 /* ================= VERSIONE E AGGIORNAMENTI =================
@@ -1096,7 +1148,7 @@ async function showVersion() {
 
 /* ================= DOVE SI VEDE IL TIMER =================
    Sull'iPad (indirizzo nella rete) oppure su un secondo schermo collegato con un cavo a questo computer. */
-let urls = [], qrTablet = '', monitor = null, seen = { collegati: 0, schermi: 0 };
+let urls = [], qrTablet = '', canArrange = false, monitor = null, seen = { collegati: 0, schermi: 0 };
 /* Senza Chrome né Edge: finestra da spostare a mano sull'altro schermo. */
 function openWindow(say) {
   monitor = window.open('/timer?schermo', 'timer-schermo', 'popup,width=960,height=540');
@@ -1320,7 +1372,7 @@ Sync.listeners.push(st => {
   $('splashIcon').innerHTML = logo('open');
   setTimeout(() => reveal(), 2500);      // anche se il motore non risponde
   try { settings = await (await fetch('/api/settings')).json() || {}; } catch (e) {}
-  try { ({ urls, qr: qrTablet } = await (await fetch('/api/info')).json()); } catch (e) {}
+  try { ({ urls, qr: qrTablet, schermo: canArrange } = await (await fetch('/api/info')).json()); } catch (e) {}
   render();
   Sync.connect();
   checkIpad(); readVersion(); Sync.onOpen = readVersion;
