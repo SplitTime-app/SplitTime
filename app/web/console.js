@@ -1043,8 +1043,7 @@ function spotHTML(c, i) {
 function screenGroup(c) {
   return `<section class="group sec rise" style="--i:1"><div class="group-head set-screen">${ui('screen')}<span>Schermo</span></div>
     <p class="set-note">Scegli dove mettere i programmi. Poi basta premere «Sistema schermo», in alto.</p>
-    <div class="row"><span class="tile-gap"></span><span class="name">Quanti programmi</span>
-      <div class="seg count" role="radiogroup" aria-label="Quanti programmi" data-v="${FORMS[c.forma].n - 2}">${[2, 3, 4].map(n => `<button type="button" role="radio" data-count="${n}" aria-checked="${FORMS[c.forma].n === n}" class="${FORMS[c.forma].n === n ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="seg count" role="radiogroup" aria-label="Quanti programmi" data-v="${FORMS[c.forma].n - 2}">${[2, 3, 4].map(n => `<button type="button" role="radio" data-count="${n}" aria-checked="${FORMS[c.forma].n === n}" class="${FORMS[c.forma].n === n ? 'on' : ''}">${n} programmi</button>`).join('')}</div>
     <div class="forms" role="radiogroup" aria-label="Disposizione">${formsOf(FORMS[c.forma].n).map(f => `<button type="button" role="radio" data-form="${f}" aria-checked="${c.forma === f}">${layHTML(c, f)}<span class="lname">${FORMS[f].name}</span></button>`).join('')}</div>
     <div class="spots">${FORMS[c.forma].spots.map((_, i) => spotHTML(c, i)).join('')}</div>
     <div class="row"><span class="tile-gap"></span><span class="name">Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span>${optionHTML('open', c.apri, 'tesori', 'data-open')}</div>

@@ -583,7 +583,15 @@ body:not([data-screen="home"]) #btnGear, body:not([data-screen]) #btnGear { disp
 #prep.settings .row.parts { display: flex; }
 .others { display: grid; gap: 8px; margin: 12px 0 4px; max-height: 50vh; overflow: auto; text-align: left; }
 .other-app { display: grid; padding: 10px 14px; border-radius: 14px; background: var(--fill); transition: background-color .2s; } .other-app:hover { background: var(--fill-2); } .other-app small { color: var(--muted); font-size: 13px; }
-@media (max-width: 699px) { .forms { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .lname { font-size: 12px; } .field.pick { min-width: 0; max-width: 150px; } }
+@media (max-width: 699px) { .forms { gap: 8px; } .forms button { padding: 8px; } .lname { font-size: 13px; } .field.pick { min-width: 0; } }
+@media (max-width: 520px) {
+  .seg.count button { font-size: 14px; padding: 0 2px; }
+  .forms { gap: 6px; } .forms button { padding: 6px; border-radius: 13px; } .lname { font-size: 12px; }
+  .forms .lay i b { display: none; }      /* troppo piccoli per le scritte: bastano i colori, i nomi sono nelle righe sotto */
+  .field.pick { max-width: 150px; font-size: 15px; padding: 0 8px; }
+}
+/* finestra bassa (SplitTime in un quarto di schermo): il fondo delle schede prende meno spazio */
+@media (max-height: 520px) { .prep .foot { padding: 10px 20px 12px; } .prep .foot .main { height: 46px; font-size: 17px; } .prep-top { padding-top: 12px; padding-bottom: 12px; } }
 
 /* Telecomando e Sistema schermo in una capsula sola: due tasti tondi, il nome sotto al passaggio del mouse */
 .tools { display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 4px; border-radius: 23px; background: var(--surface); box-shadow: var(--shadow); }
@@ -594,7 +602,7 @@ body:not([data-screen="home"]) #btnGear, body:not([data-screen]) #btnGear { disp
 .tools #phone:is(:hover, :focus-visible) { background: #3a7d6e; } .tools #btnArrange:is(:hover, :focus-visible) { background: #5a6fa0; } #btnArrange:is(:hover, :focus-visible) .tile { color: #fff; }
 .tools :is(#phone, #btnArrange) .txt { position: absolute; z-index: 5; top: calc(100% + 13px); left: 50%; padding: 7px 13px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -6px); transition: opacity .2s, transform .3s var(--ease); }
 .tools :is(#phone, #btnArrange):is(:hover, :focus-visible) .txt, #btnArrange.busy .txt { opacity: 1; transform: translate(-50%, 0); }
-.seg.count { grid-template-columns: repeat(3, 52px); margin: 0; grid-column: 3 / -1; }
+.seg.count { grid-template-columns: repeat(3, 1fr); margin: 12px var(--in) 4px; }
 .seg.count::before { width: calc((100% - 6px) / 3); } .seg.count[data-v="2"]::before { transform: translateX(200%); }
-.seg.count button { padding: 0; height: 36px; font-size: 16px; }
+.seg.count button { padding: 0 6px; }
 .forms:has(> :only-child) { grid-template-columns: minmax(0, calc((100% - 20px) / 3)); }
