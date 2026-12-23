@@ -61,7 +61,7 @@ document.addEventListener('animationstart', e => {
 });
 
 /* Interruttore con la sua scritta, nel colore della sezione. Uguale su computer e telefono. */
-const OPTIONS = { beside: ['Consigli', 'Consigli'], advice: ['Consigli, 1 minuto', 'Senza consigli'], flex: ['Si accorcia se c’è ritardo', 'Durata fissa'] };
+const OPTIONS = { beside: ['Consigli', 'Consigli'], advice: ['Consigli, 1 minuto', 'Senza consigli'], flex: ['Si accorcia se c’è ritardo', 'Durata fissa'], open: ['Sì', 'No'] };
 const optionHTML = (kind, on, section, attr = 'data-check') => `<button type="button" class="option" ${attr} aria-pressed="${!!on}" aria-label="${OPTIONS[kind][0]}" style="--on:var(--${section || 'vita'})"><span class="state"><span class="yes">${OPTIONS[kind][0]}</span><span class="no">${OPTIONS[kind][1]}</span></span><i></i></button>`;
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

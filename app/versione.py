@@ -3,9 +3,9 @@ VERSIONE = "1.1.8"
 # Cosa è cambiato in questa versione: si vede una volta, la prima apertura dopo l'aggiornamento.
 # Frasi brevi, per chi usa il programma, non per chi lo scrive.
 NOVITA = [
-    "Nuovo «Sistema lo schermo» nell’ingranaggio: mette la riunione di Zoom, JW Library e SplitTime ognuno al suo posto, con un tasto. Scegli tu la disposizione.",
-    "Se Zoom non è ancora in riunione, aspetta: quando entri, la riunione va al suo posto da sola.",
-    "Nell’ingranaggio scrivi anche le tue congregazioni con giorno e ora delle adunanze.",
-    "All’apertura SplitTime propone da solo l’adunanza di oggi, con l’orario già scritto: basta premere «Prepara».",
+    "Nuove Impostazioni (l’ingranaggio in alto), con lo stesso stile della preparazione.",
+    "«Sistema lo schermo»: scegli la disposizione e cosa mettere in ogni posto (riunione di Zoom, JW Library, SplitTime o un altro programma). Poi basta un tasto.",
+    "Di Zoom si sistema solo la riunione: se non sei ancora entrato, quando entri va al suo posto da sola.",
+    "Congregazioni: scrivi giorno e ora delle adunanze e all’apertura SplitTime propone da solo quella di oggi.",
     "Quando c’è un aggiornamento, «Aggiorna adesso» lo installa in pochi secondi e ritrovi tutto com’era.",
 ]

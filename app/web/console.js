@@ -753,7 +753,7 @@ function render() {
   if (screen === 'sheet' && D) { if (!view.querySelector('.home')) renderHome(); renderSheet(); }
   else if (screen === 'live') renderLive();
   else { screen = 'home'; if (from !== 'sheet' || !view.querySelector('.home')) renderHome(); }
-  if (screen !== 'sheet') closePrep(screen === 'live');
+  if (screen !== 'sheet' && (screen === 'live' || !prep.classList.contains('settings'))) closePrep(screen === 'live');      // le impostazioni restano aperte
   if (from !== screen) {            // schermata nuova: ingresso animato
     render.screen = screen;
     if (screen === 'live' || (screen === 'home' && from !== 'sheet')) {
@@ -808,6 +808,10 @@ document.addEventListener('click', async e => {
     case 'own': openCard = null; openSheet('mio'); break;
     case 'today': { const m = todayMeeting(); if (!m) { drawToday(); break; } openCard = null; openSheet(m.kind + (visit ? '-sorv' : ''), { start: m.time, cong: m.cong }); break; }
     case 'cong': showSettings(); break;
+    case 'setclose': closeSettings(); break;
+    case 'arrange': arrangeScreen(); break;
+    case 'addcong': if (congList.length < CONG_MAX) { congList.push({ name: '', infra: { day: 3, time: '19:00' }, festivo: { day: 0, time: '10:00' } }); saveCongs(); drawSettings(); prep.querySelectorAll('.cong-name')[congList.length - 1].focus(); } break;
+    case 'delcong': congList.splice(+b.dataset.c, 1); saveCongs(); drawSettings(); break;
     case 'version': showVersion(); break;
     case 'addown': {
       if (D.items.length >= OWN_MAX) break;
@@ -881,6 +885,7 @@ document.addEventListener('focusin', e => { if (e.target.matches('[data-min], [d
 document.addEventListener('keydown', e => {
   const dlg = document.querySelector('dialog');
   if (dlg) return;
+  if (prep.classList.contains('settings') && e.key === 'Escape' && !document.querySelector('dialog')) { closeSettings(); return; }
   if (screen === 'sheet' && e.key === 'Escape') { if (D.tpl.own) { keepOwn(); saveSettings(); } D = null; screen = 'home'; render(); return; }
   if (screen === 'sheet' && e.key === 'Enter' && e.target.matches('input')) {   // Invio = campo successivo
     e.preventDefault();
@@ -977,115 +982,183 @@ function drawToday() {
 }
 setInterval(() => { if (screen === 'home' && prep.hidden) drawToday(); }, 30000);
 
-const dayHTML = (i, k, v) => `<select class="field" data-c="${i}" data-k="${k}" data-p="day" aria-label="Giorno: ${KINDS[k]}">${DAYS.map((d, n) => `<option value="${n}"${+v === n ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
-function congHTML(c, i) {
-  return `<div class="cong" style="--i:${i}">
-    <div class="cong-top"><input class="field cong-name" data-c="${i}" data-p="name" maxlength="40" placeholder="Nome della congregazione" value="${esc(c.name || '')}" aria-label="Nome della congregazione">
-      <button class="away" data-act="delcong" data-c="${i}" aria-label="Togli questa congregazione" title="Togli questa congregazione">${ICONS.bin}</button></div>
-    ${Object.keys(KINDS).map(k => `<div class="cong-row"><span>${KINDS[k]}</span>${dayHTML(i, k, c[k].day)}<input class="field time" type="time" data-c="${i}" data-k="${k}" data-p="time" value="${esc(c[k].time || '')}" aria-label="Ora: ${KINDS[k]}"></div>`).join('')}
-  </div>`;
-}
-async function showSettings() {
-  const list = congs().map(c => JSON.parse(JSON.stringify(c)));
-  const draw = d => {
-    d.querySelector('.congs').innerHTML = list.length ? list.map(congHTML).join('') : '<p class="cong-empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>';
-    d.querySelector('[data-act="addcong"]').hidden = list.length >= CONG_MAX;
-  };
-  const save = () => { if (list.length) settings.cong = list; else delete settings.cong; saveSettings(); drawToday(); };
-  await openDialog(`<h2>${ICONS.gear}Impostazioni</h2>
-    ${canArrange ? screenHTML() : ''}
-    <section class="set"><h3>Congregazioni</h3>
-    <p>Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
-    <div class="congs"></div>
-    <button class="addpart addcong" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></section>
-    <div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Fatto</button></div>`,
-  (e, d) => {
-    if (screenClick(e, d)) return;
-    const b = e.target.closest('[data-act]');
-    if (!b) return;
-    if (b.dataset.act === 'addcong' && list.length < CONG_MAX) {
-      list.push({ name: '', infra: { day: 3, time: '19:00' }, festivo: { day: 0, time: '10:00' } });
-      draw(d); save(); d.querySelectorAll('.cong-name')[list.length - 1].focus();
-    }
-    if (b.dataset.act === 'delcong') { list.splice(+b.dataset.c, 1); draw(d); save(); }
-  },
-  d => {
-    d.classList.add('ask', 'congbox', 'setbox'); draw(d); requestAnimationFrame(() => { d.scrollTop = 0; });
-    d.addEventListener('change', e => {
-      const f = e.target.closest('[data-p]');
-      if (!f) return;
-      const c = list[+f.dataset.c];
-      if (f.dataset.p === 'name') c.name = f.value.trim();
-      else c[f.dataset.k][f.dataset.p] = f.dataset.p === 'day' ? +f.value : f.value;
-      save();
-    });
-  });
-  drawToday();
-}
+/* ================= IMPOSTAZIONI =================
+   Pannello come la preparazione dell'adunanza: Schermo e Congregazioni. */
+const dayHTML = (i, k, v) => `<select class="field pick" data-c="${i}" data-k="${k}" data-p="day" aria-label="Giorno: ${KINDS[k]}">${DAYS.map((d, n) => `<option value="${n}"${+v === n ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
 
-/* ================= SISTEMA LO SCHERMO =================
-   Zoom, JW Library e SplitTime ognuno al suo posto, con un tasto. Solo su Windows: lo fa il motore. */
-const LAYOUTS = {
-  jw: { name: 'JW Library grande', spots: { jw: [0, 0, 50, 100], zoom: [50, 0, 50, 50], splittime: [50, 50, 50, 50] } },
-  zoom: { name: 'Zoom grande', spots: { zoom: [0, 0, 50, 100], jw: [50, 0, 50, 50], splittime: [50, 50, 50, 50] } },
-  colonne: { name: 'Tre colonne', spots: { zoom: [0, 0, 33.33, 100], jw: [33.33, 0, 33.34, 100], splittime: [66.67, 0, 33.33, 100] } },
-  splittime: { name: 'SplitTime grande', spots: { splittime: [0, 0, 50, 100], zoom: [50, 0, 50, 50], jw: [50, 50, 50, 50] } },
+/* ---------- Sistema lo schermo ----------
+   Forma (dove stanno i posti) e cosa c'è in ogni posto. Zoom = la finestra della riunione. */
+const FORMS = {
+  grande: { name: 'Uno grande e due piccoli', spots: [[0, 0, 50, 100], [50, 0, 50, 50], [50, 50, 50, 50]], where: ['Grande, a sinistra', 'In alto a destra', 'In basso a destra'] },
+  colonne: { name: 'Tre colonne', spots: [[0, 0, 33.33, 100], [33.33, 0, 33.34, 100], [66.67, 0, 33.33, 100]], where: ['A sinistra', 'Al centro', 'A destra'] },
+  due: { name: 'Due metà', spots: [[0, 0, 50, 100], [50, 0, 50, 100]], where: ['A sinistra', 'A destra'] },
 };
-const APPS = { zoom: 'Zoom', jw: 'JW Library', splittime: 'SplitTime' };      // Zoom = la finestra della riunione
-const screenSet = () => ({ layout: 'jw', apri: true, ...(settings.schermo || {}) });
-const miniHTML = id => `<span class="lay">${Object.entries(LAYOUTS[id].spots).map(([k, [x, y, w, h]]) => `<i class="${k}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${k === 'splittime' ? 'Split<wbr>Time' : k === 'zoom' ? 'Riunione<wbr> Zoom' : APPS[k]}</b></i>`).join('')}</span>`;
-function screenHTML() {
-  const c = screenSet();
-  return `<section class="set"><h3>Schermo</h3>
-    <p>Scegli come mettere Zoom, JW Library e SplitTime. Poi basta un tasto.</p>
-    <div class="layouts" role="radiogroup" aria-label="Disposizione">${Object.keys(LAYOUTS).map(id => `<button type="button" role="radio" data-layout="${id}" aria-checked="${c.layout === id}">${miniHTML(id)}<span class="lname">${LAYOUTS[id].name}</span></button>`).join('')}</div>
-    <button type="button" class="trial" data-open aria-pressed="${c.apri}"><span>Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span><i></i></button>
-    <div class="arrange"><button class="btn main" data-arrange>${ui('screen')}Sistema lo schermo</button><p class="state arrange-state" aria-live="polite"></p></div></section>`;
+const APPS = { zoom: 'Riunione Zoom', jw: 'JW Library', splittime: 'SplitTime' };
+const OLD_LAYOUTS = { jw: ['jw', 'zoom', 'splittime'], zoom: ['zoom', 'jw', 'splittime'], splittime: ['splittime', 'zoom', 'jw'], colonne: ['zoom', 'jw', 'splittime'] };
+function screenSet() {
+  const c = { forma: 'grande', posti: ['jw', 'zoom', 'splittime'], apri: true, altri: {}, ...(settings.schermo || {}) };
+  if (!settings.schermo || !settings.schermo.posti) {      // impostazione della 1.1.7: solo la disposizione
+    const old = (settings.schermo || {}).layout;
+    if (OLD_LAYOUTS[old]) { c.posti = OLD_LAYOUTS[old].slice(); c.forma = old === 'colonne' ? 'colonne' : 'grande'; }
+  }
+  delete c.layout;
+  while (c.posti.length < 3) c.posti.push('');
+  return c;
+}
+const saveScreen = c => { settings.schermo = c; saveSettings(); };
+const appName = (c, id) => APPS[id] || c.altri[id] || '';
+const shortName = (c, id) => id === 'splittime' ? 'Split<wbr>Time' : id === 'zoom' ? 'Riunione<wbr> Zoom' : esc(appName(c, id));
+/* Dove va davvero ogni programma: un posto vuoto non lascia un buco, chi resta si allarga (come fa il motore). */
+function realSpots(form, posti) {
+  const places = FORMS[form].spots, seen = new Set(), chosen = [];
+  posti.slice(0, places.length).forEach((p, i) => { if (p && !seen.has(p)) { seen.add(p); chosen.push([i, p]); } });
+  const half = [[0, 0, 50, 100], [50, 0, 50, 100]];
+  if (form === 'colonne' && chosen.length === 2) return chosen.map(([, p], k) => [p, half[k]]);
+  if (form === 'grande' && chosen.length === 2 && chosen[0][0] === 0) return [[chosen[0][1], places[0]], [chosen[1][1], half[1]]];
+  if (chosen.length === 1) return [[chosen[0][1], [0, 0, 100, 100]]];
+  return chosen.map(([i, p]) => [p, places[i]]);
+}
+function layHTML(c, form, mark = -1) {
+  const box = ([x, y, w, h]) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+  if (mark >= 0) return `<span class="lay">${FORMS[form].spots.map((r, i) => `<i class="${i === mark ? 'mark' : ''}" style="${box(r)}"></i>`).join('')}</span>`;
+  return `<span class="lay">${realSpots(form, c.posti).map(([id, r]) => `<i class="${APPS[id] ? id : 'other'}" style="${box(r)}"><b>${shortName(c, id)}</b></i>`).join('')}</span>`;
+}
+function spotHTML(c, i) {
+  const id = c.posti[i], known = Object.keys(APPS).concat(Object.keys(c.altri));
+  return `<div class="row spot">${layHTML(c, c.forma, i)}<span class="name">${FORMS[c.forma].where[i]}</span>
+    <select class="field pick" data-spot="${i}" aria-label="Cosa mettere: ${FORMS[c.forma].where[i]}">
+      ${known.map(k => `<option value="${esc(k)}"${k === id ? ' selected' : ''}>${esc(appName(c, k))}</option>`).join('')}
+      <option value=""${!id ? ' selected' : ''}>Niente</option>
+      <option value="+">Altro programma aperto…</option>
+    </select></div>`;
+}
+function screenGroup(c) {
+  return `<section class="group sec rise" style="--i:1"><div class="group-head set-screen">${ui('screen')}<span>Schermo</span></div>
+    <p class="set-note">Scegli dove mettere i programmi. Poi basta premere «Sistema lo schermo», qui sotto.</p>
+    <div class="forms" role="radiogroup" aria-label="Disposizione">${Object.keys(FORMS).map(f => `<button type="button" role="radio" data-form="${f}" aria-checked="${c.forma === f}">${layHTML(c, f)}<span class="lname">${FORMS[f].name}</span></button>`).join('')}</div>
+    <div class="spots">${FORMS[c.forma].spots.map((_, i) => spotHTML(c, i)).join('')}</div>
+    <div class="row"><span class="tile-gap"></span><span class="name">Apri Zoom e JW Library se sono chiusi<small>Di Zoom si sistema solo la riunione: quando ci entri, va al suo posto da sola.</small></span>${optionHTML('open', c.apri, 'tesori', 'data-open')}</div>
+  </section>`;
 }
 const SAY = {
-  manca: n => `${APPS[n]} non è installato su questo computer.`,
-  chiuso: n => `${APPS[n]} è chiuso: aprilo e premi di nuovo.`,
-  lento: n => `${APPS[n]} ci mette tanto ad aprirsi: quando è pronto, premi di nuovo.`,
-  intero: n => `${APPS[n]} è a schermo intero: premi Esc in ${APPS[n]}, poi di nuovo «Sistema lo schermo».`,
+  manca: n => `${n} non è installato su questo computer.`,
+  chiuso: n => `${n} è chiuso: aprilo e premi di nuovo.`,
+  lento: n => `${n} ci mette tanto ad aprirsi: quando è pronto, premi di nuovo.`,
+  intero: n => `${n} è a schermo intero: premi Esc, poi di nuovo «Sistema lo schermo».`,
   riunione: () => 'Quando entri nella riunione di Zoom, la sistemo da sola.',
 };
 /* Zoom aperto ma senza riunione: si aspetta la riunione (fino a 5 minuti) e poi si sistema tutto una volta sola. */
 let meetingWait = null;
-function waitMeeting(d) {
+function waitMeeting() {
   clearInterval(meetingWait);
   const end = Date.now() + 5 * 60000;
   meetingWait = setInterval(async () => {
     if (Date.now() > end) return clearInterval(meetingWait);
     try {
       const r = await (await fetch('/api/sistema', { method: 'POST', body: '{"controlla":true}' })).json();
-      if (r.riunione) { clearInterval(meetingWait); arrangeScreen(d && d.isConnected ? d : null, false); }
+      if (r.riunione) { clearInterval(meetingWait); arrangeScreen(false); }
     } catch (e) {}
   }, 3000);
 }
-async function arrangeScreen(d, open = true) {
-  const say = t => { const n = d && d.querySelector('.arrange-state'); if (n) n.textContent = t; };
-  const b = d && d.querySelector('[data-arrange]'), c = screenSet();
+function setInfo(t) { const n = $('setInfo'); if (n) n.textContent = t; }
+async function arrangeScreen(open = true) {
+  const b = $('setGo'), c = screenSet();
   if (b) b.disabled = true;
-  say(c.apri ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
+  setInfo(c.apri && open ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
   let r = {};
-  try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify({ ...c, apri: c.apri && open }) })).json(); } catch (e) { r = { error: 'errore' }; }
+  try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify({ forma: c.forma, posti: c.posti, apri: c.apri && open }) })).json(); } catch (e) { r = { error: 'errore' }; }
   if (b) b.disabled = false;
-  if (r.error) return say('Non è riuscito: riprova.');
-  const notes = Object.keys(APPS).filter(n => r[n] && r[n] !== 'ok').map(n => SAY[r[n]] && SAY[r[n]](n)).filter(Boolean);
-  say(notes.length ? notes.join(' ') : 'Fatto: tutto al suo posto.');
-  if (r.zoom === 'riunione') waitMeeting(d);
+  if (r.error) return setInfo(r.error === 'windows' ? 'Funziona sui computer con Windows.' : 'Non è riuscito: riprova.');
+  const notes = c.posti.filter(id => id && r[id] && r[id] !== 'ok').map(id => SAY[r[id]] && SAY[r[id]](appName(c, id))).filter(Boolean);
+  setInfo(notes.length ? notes.join(' ') : 'Fatto: tutto al suo posto.');
+  if (r.zoom === 'riunione') waitMeeting();
 }
-function screenClick(e, d) {
-  const l = e.target.closest('[data-layout]'), o = e.target.closest('[data-open]'), a = e.target.closest('[data-arrange]');
-  if (l) {
-    settings.schermo = { ...screenSet(), layout: l.dataset.layout }; saveSettings();
-    d.querySelectorAll('[data-layout]').forEach(x => x.setAttribute('aria-checked', x === l));
-    return true;
+/* Un programma qualsiasi, scelto fra quelli aperti in questo momento. */
+async function pickOther(i) {
+  let list = [];
+  try { list = (await (await fetch('/api/sistema', { method: 'POST', body: '{"elenco":true}' })).json()).programmi || []; } catch (e) {}
+  const c = screenSet();
+  const got = await openDialog(`<h2>Altro programma</h2>
+    <p>${list.length ? 'Scegli fra i programmi aperti adesso. La prossima volta SplitTime lo riconosce da solo.' : 'Apri prima il programma che vuoi, poi torna qui.'}</p>
+    <div class="others">${list.map(p => `<button type="button" class="other-app" data-r="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${esc(p.file)}</small></button>`).join('')}</div>
+    <div class="dlg-foot"><button class="btn" data-r="no" autofocus>Annulla</button></div>`, null, d => d.classList.add('ask', 'otherbox'));
+  const p = list.find(x => x.id === got);
+  if (p) { c.altri[p.id] = p.nome; setSpot(c, i, p.id); }
+  drawSettings();
+}
+function setSpot(c, i, id) {
+  const j = c.posti.indexOf(id);
+  if (id && j >= 0 && j !== i) c.posti[j] = c.posti[i];      // già in un altro posto: si scambiano
+  c.posti[i] = id;
+  saveScreen(c);
+}
+
+/* ---------- Congregazioni ---------- */
+function congHTML(c, i) {
+  return `<div class="cong" data-cong="${i}">
+    <div class="row"><span class="tile-gap"></span><span class="name"><input class="field text cong-name" data-c="${i}" data-p="name" maxlength="40" placeholder="Nome della congregazione" value="${esc(c.name || '')}" aria-label="Nome della congregazione"></span>
+      <button class="away" data-act="delcong" data-c="${i}" aria-label="Togli questa congregazione" title="Togli questa congregazione">${ICONS.bin}</button></div>
+    ${Object.keys(KINDS).map(k => `<div class="row">${k === 'infra' ? tile({ section: 'tesori' }) : tile({ icon: 'talk' })}<span class="name">${KINDS[k]}</span>${dayHTML(i, k, c[k].day)}<input class="field time" type="time" data-c="${i}" data-k="${k}" data-p="time" value="${esc(c[k].time || '')}" aria-label="Ora: ${KINDS[k]}"></div>`).join('')}
+  </div>`;
+}
+let congList = [];
+function congGroup() {
+  return `<section class="group sec rise" style="--i:2"><div class="group-head set-cong">${ui('steps')}<span>Congregazioni</span></div>
+    <p class="set-note">Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
+    <div class="congs">${congList.length ? congList.map(congHTML).join('') : '<p class="set-note empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>'}</div>
+    ${congList.length < CONG_MAX ? `<div class="row parts"><button class="addpart" data-act="addcong">${ui('plus')}Aggiungi congregazione</button></div>` : ''}
+  </section>`;
+}
+const saveCongs = () => { if (congList.length) settings.cong = congList; else delete settings.cong; saveSettings(); drawToday(); };
+
+/* ---------- Pannello ---------- */
+function drawSettings() {
+  const body = prep.querySelector('.set-body');
+  if (!body) return;
+  const scroll = body.scrollTop;
+  body.innerHTML = `<div class="sheet">${screenGroup(screenSet())}${congGroup()}</div>`;
+  body.scrollTop = scroll;
+}
+function showSettings() {
+  if (!prep.hidden) return;
+  congList = congs().map(c => JSON.parse(JSON.stringify(c)));
+  openCard = null;
+  clearTimeout(prep.t);
+  prep.className = 'enter slim settings';
+  prep.innerHTML = `<section class="prep" role="dialog" aria-modal="true" aria-labelledby="setT" tabindex="-1">
+    <header class="prep-top"><div class="prep-head"><button class="back" data-act="setclose" aria-label="Chiudi le impostazioni" title="Chiudi">${ICONS.prev}</button><h2 id="setT">Impostazioni</h2>
+      <div class="prep-tiles" aria-hidden="true">${tile({ icon: 'screen' })}${tile({ icon: 'steps' })}</div></div></header>
+    <div class="prep-body set-body"></div>
+    <div class="foot"><div class="info" id="setInfo" aria-live="polite"></div><button class="btn main" id="setGo" data-act="arrange">${canArrange ? 'Sistema lo schermo' : 'Sistema lo schermo'}</button></div></section>`;
+  prep.hidden = false;
+  document.querySelector('.top').inert = view.inert = true;
+  drawSettings();
+  prep.t = setTimeout(() => prep.classList.remove('enter'), 1500);
+  prep.firstElementChild.focus({ preventScroll: true });
+  prep.firstElementChild.animate([{ opacity: 0, transform: 'scale(.96) translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: calm() ? 0 : 380, easing: 'cubic-bezier(.32,.72,0,1)' });
+}
+const closeSettings = () => { if (prep.classList.contains('settings')) closePrep(false); };
+prep.addEventListener('click', e => {
+  if (!prep.classList.contains('settings')) return;
+  const f = e.target.closest('[data-form]'), o = e.target.closest('[data-open]');
+  if (f) { const c = screenSet(); c.forma = f.dataset.form; saveScreen(c); drawSettings(); return; }
+  if (o) { const c = screenSet(); c.apri = !c.apri; saveScreen(c); o.setAttribute('aria-pressed', c.apri); return; }
+});
+prep.addEventListener('change', e => {
+  if (!prep.classList.contains('settings')) return;
+  const s = e.target.closest('[data-spot]');
+  if (s) {
+    const i = +s.dataset.spot;
+    if (s.value === '+') return pickOther(i);
+    setSpot(screenSet(), i, s.value); drawSettings(); return;
   }
-  if (o) { const on = !screenSet().apri; settings.schermo = { ...screenSet(), apri: on }; saveSettings(); o.setAttribute('aria-pressed', on); return true; }
-  if (a) { arrangeScreen(d); return true; }
-  return false;
-}
+  const f = e.target.closest('[data-p]');
+  if (!f) return;
+  const c = congList[+f.dataset.c];
+  if (f.dataset.p === 'name') c.name = f.value.trim();
+  else c[f.dataset.k][f.dataset.p] = f.dataset.p === 'day' ? +f.value : f.value;
+  saveCongs();
+});
 
 /* ================= VERSIONE E AGGIORNAMENTI =================
    Fa tutto da solo: si scarica in sottofondo e vale dalla prossima apertura. Qui si vede solo a che punto è. */
@@ -1351,7 +1424,7 @@ async function checkIpad() {
     const { collegati, telefoni, schermi } = seen;
     set('ipad', !collegati && !schermi, collegati + schermi > 1 ? 'Schermi collegati' : collegati || schermi ? 'Schermo collegato' : 'Collega schermo');
     set('phone', !telefoni, telefoni ? (telefoni > 1 ? telefoni + ' telecomandi' : 'Telecomando collegato') : 'Collega telecomando');
-  } catch (e) { set('ipad', true, 'Programma non collegato'); set('phone', true, 'Programma non collegato'); }
+  } catch (e) { set('ipad', true, 'Schermo non collegato'); set('phone', true, 'Telecomando non collegato'); }
 }
 
 /* ================= AVVIO ================= */
