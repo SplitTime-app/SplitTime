@@ -464,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
                 if data["account"] != windows.account():      # la finestra si aprirebbe nell'altro account, dove non la vede
                     return self.send_json({"fatto": "altro account"})
             return self.send_json({"fatto": Life.open()})
-        if path == "/api/schermo":
+        if path == "/api/sistema":      # «Sistema lo schermo» (non è /api/schermo, che è lo schermo del podio)
             if os.name != "nt":
                 return self.send_json({"error": "windows"})
             if not self.is_local():      # solo dal computer, non dal telefono

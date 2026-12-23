@@ -104,14 +104,14 @@ foreach ($n in 1..5) {
     Write-Host (Invoke-WebRequest 'http://localhost:8080/api/versione' -UseBasicParsing).Content
     UnaFinestra 'Primo avvio'
     # Sistema lo schermo: Zoom e JW Library qui non ci sono, SplitTime va in basso a destra
-    $r = Invoke-RestMethod 'http://localhost:8080/api/schermo' -Method Post -Body '{"layout":"jw","apri":false}' -ContentType 'application/json'
+    $r = Invoke-RestMethod 'http://localhost:8080/api/sistema' -Method Post -Body '{"layout":"jw","apri":false}' -ContentType 'application/json'
     Write-Host "Sistema lo schermo: $($r | ConvertTo-Json -Compress)"
     if ($r.splittime -ne 'ok' -or $r.zoom -ne 'chiuso' -or $r.jw -ne 'chiuso') { throw 'Sistema lo schermo: risposta sbagliata' }
     $f = (Finestre)[0]
     $w = $f.schermo; $v = $f.vista
     $x = $w[0] + ($w[2] - $w[0]) / 2; $y = $w[1] + ($w[3] - $w[1]) / 2
     if ([math]::Abs($v[0] - $x) -gt 12 -or [math]::Abs($v[1] - $y) -gt 12 -or [math]::Abs($v[2] - $w[2]) -gt 12 -or [math]::Abs($v[3] - $w[3]) -gt 12) { throw "Sistema lo schermo: SplitTime e' in $($v -join ','), schermo $($w -join ',')" }
-    $r = Invoke-RestMethod 'http://localhost:8080/api/schermo' -Method Post -Body '{"layout":"colonne","apri":true}' -ContentType 'application/json' -TimeoutSec 60
+    $r = Invoke-RestMethod 'http://localhost:8080/api/sistema' -Method Post -Body '{"layout":"colonne","apri":true}' -ContentType 'application/json' -TimeoutSec 60
     Write-Host "Sistema lo schermo, aprendo: $($r | ConvertTo-Json -Compress)"
     if ($r.splittime -ne 'ok' -or $r.zoom -ne 'manca' -or $r.jw -ne 'manca') { throw 'Sistema lo schermo: Zoom e JW Library dovrebbero mancare' }
     Write-Host 'Sistema lo schermo: riuscito'

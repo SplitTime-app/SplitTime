@@ -1052,7 +1052,7 @@ async function arrangeScreen(d) {
   if (b) b.disabled = true;
   say(c.apri ? 'Sistemo lo schermo… se devo aprire Zoom ci vuole qualche secondo.' : 'Sistemo lo schermo…');
   let r = {};
-  try { r = await (await fetch('/api/schermo', { method: 'POST', body: JSON.stringify(c) })).json(); } catch (e) { r = { error: 'errore' }; }
+  try { r = await (await fetch('/api/sistema', { method: 'POST', body: JSON.stringify(c) })).json(); } catch (e) { r = { error: 'errore' }; }
   if (b) b.disabled = false;
   if (r.error) return say('Non è riuscito: riprova.');
   const notes = Object.keys(APPS).filter(n => r[n] && r[n] !== 'ok').map(n => SAY[r[n]] && SAY[r[n]](n)).filter(Boolean);
