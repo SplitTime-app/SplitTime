@@ -1,0 +1,3 @@
+23/12/2026 02:52:50  avvio
+23/12/2026 02:52:50  apro la finestra, tentativo 1
+23/12/2026 02:52:52  finestra aperta

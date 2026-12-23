@@ -1,0 +1,48 @@
+Gruppi: Edge MSEdge, SplitTime MSEdge.localhost_/.finestra.Default
+23/12/2026 02:50:25  avvio
+23/12/2026 02:50:25  apro la finestra, tentativo 1
+23/12/2026 02:50:30  finestra aperta
+Secondo account: si apre
+Due account insieme: avvisa
+23/12/2026 02:50:34  avvio
+23/12/2026 02:50:34  apro la finestra, tentativo 1
+23/12/2026 02:50:37  finestra aperta
+Primo avvio 1: 4 secondi
+{"schermi": [{"id": "0,0", "nome": "Schermo 1", "numero": 0, "x": 0, "y": 0, "larghezza": 1024, "altezza": 768, "principale": true, "aperto": false, "fisso": false}]}
+{"versione": "1.1.8", "stato": "aggiornato", "nuova": "", "prova": false, "novita": ["Nuovo tasto «Sistema schermo», in alto accanto al telecomando: mette la riunione di Zoom, JW Library e SplitTime ognuno al suo posto. Funziona anche mentre il timer corre.", "Nell’ingranaggio scegli quanti programmi (da 2 a 4), la disposizione e cosa mettere in ogni posto, anche un altro programma.", "Con due schermi tocca solo quello dove c’è SplitTime: la finestra di JW Library sulla TV resta dov’è.", "Nuove Impostazioni, con lo stesso stile della preparazione. Puoi far sistemare lo schermo anche quando premi «Prepara».", "Le durate si possono scrivere anche con i secondi, come 8:30, nel timer manuale e nel programma personalizzato. E lo studio si accorcia al secondo esatto per finire in orario.", "Congregazioni: scrivi giorno e ora delle adunanze e all’apertura SplitTime propone da solo quella di oggi."]}
+Primo avvio: una finestra, nel gruppo dell'icona
+Sistema lo schermo: {"jw":"chiuso","zoom":"chiuso","splittime":"ok"}
+Programmi aperti: hosted-compute-agent
+Sistema lo schermo, aprendo: {"zoom":"manca","jw":"manca","splittime":"ok"}
+Sistema lo schermo, con il Blocco note: {"exe:notepad.exe":"ok","splittime":"ok"}
+Sistema lo schermo: riuscito
+Doppio clic di troppo: una finestra, nel gruppo dell'icona
+23/12/2026 02:51:32  avvio
+23/12/2026 02:51:33  apro la finestra, tentativo 1
+23/12/2026 02:51:35  finestra aperta
+Primo avvio 2: 3 secondi
+23/12/2026 02:51:38  avvio
+23/12/2026 02:51:38  apro la finestra, tentativo 1
+23/12/2026 02:51:40  finestra aperta
+Primo avvio 3: 3 secondi
+23/12/2026 02:51:44  avvio
+23/12/2026 02:51:44  apro la finestra, tentativo 1
+23/12/2026 02:51:46  finestra aperta
+Primo avvio 4: 2 secondi
+23/12/2026 02:51:49  avvio
+23/12/2026 02:51:49  apro la finestra, tentativo 1
+23/12/2026 02:51:51  finestra aperta
+Primo avvio 5: 3 secondi
+23/12/2026 02:51:51  finestra aperta
+23/12/2026 02:51:54  aggiorno adesso
+23/12/2026 02:51:54  avvio
+23/12/2026 02:51:56  finestra ricollegata
+Aggiorna adesso: riuscito
+Dopo Aggiorna adesso: una finestra, nel gruppo dell'icona
+23/12/2026 02:51:54  avvio
+23/12/2026 02:51:56  finestra ricollegata
+23/12/2026 02:52:01  avvio
+23/12/2026 02:52:01  lascio il posto alla versione nuova
+23/12/2026 02:52:04  finestra ricollegata
+Riaperto con un aggiornamento pronto: una finestra, nel gruppo dell'icona
+Tutto a posto.

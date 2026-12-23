@@ -1,0 +1,9 @@
+
+    Directory: C:\Users\runneradmin\AppData\Local\SplitTime
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d----          12/23/2026  2:53 AM                finestra
+-a---          12/23/2026  2:52 AM            118 avvio.txt
+-a---          12/23/2026  2:52 AM             23 impostazioni.json
+
