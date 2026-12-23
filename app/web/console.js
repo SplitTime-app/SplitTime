@@ -132,6 +132,7 @@ function renderHome() {
     ${last ? `<div class="wide last rise">${tile(was || { icon: 'timer' })}<span class="txt"><b>${esc(last.meeting.title)}</b><small>Chiusa alle ${fmtClock(last.at)}</small></span>
       <button class="btn main" data-act="resume">${ui('undo')}Riprendi</button><button class="away" data-act="forget" aria-label="Elimina definitivamente" title="Elimina definitivamente">${ICONS.close}</button></div>` : ''}
     <div class="hello rise"><h1>${hello}</h1><p id="helloTxt"></p></div>
+    <div id="today"></div>
     <div class="seg rise" id="seg" style="--i:1" role="group" aria-label="Tipo di settimana">
       <button data-act="visit" data-v="">Settimana normale</button><button data-act="visit" data-v="1">Visita del sorvegliante</button></div>
     <div class="cards">
@@ -153,6 +154,7 @@ function setVisit() {
   $('seg').querySelectorAll('button').forEach(b => { const on = !!b.dataset.v === visit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   view.querySelectorAll('[data-sub]').forEach(n => { n.textContent = visit ? n.dataset.subVisit : n.dataset.sub; });
   view.querySelector('.home').classList.toggle('visit', visit);
+  drawToday();
   const hi = $('helloTxt'), txt = visit ? 'Il sorvegliante è con noi! Quale adunanza prepariamo?' : 'Quale adunanza prepariamo?';
   if (hi.textContent !== txt) {
     const first = !hi.textContent; hi.textContent = txt;
@@ -180,10 +182,10 @@ function proposedStart(id, usual) {
   const last = (settings.starts || {})[id], q = 15 * 60000;
   return good(last) ? last : good(usual) ? usual : fmtClock(Math.ceil((now + 5 * 60000) / q) * q);
 }
-function openSheet(id) {
-  const tpl = TEMPLATES[id], proposed = proposedStart(id, tpl.start), kept = tpl.own && Array.isArray(settings.mio) ? settings.mio : [];
+function openSheet(id, from = null) {
+  const tpl = TEMPLATES[id], proposed = from ? from.start : proposedStart(id, tpl.start), kept = tpl.own && Array.isArray(settings.mio) ? settings.mio : [];
   D = {
-    id, tpl, start: proposed, proposed, showMissing: false,
+    id, tpl, start: proposed, proposed, cong: from && from.cong, showMissing: false,
     items: tpl.own ? (kept.length ? kept.map(x => (x.song ? { kind: 'song', label: 'Cantico', custom: true, number: x.number || null } : ownPart(x.min, x.name, x.icon))) : [ownPart(), ownPart()]) : tpl.items.map(x => x.block ? { block: x.block, parts: Array.from({ length: DEFAULT_PARTS[x.block] }, () => newPart(x.block)) }
       : x.song ? { kind: 'song', label: x.song, g: x.g, number: null }
       : { kind: 'part', title: x.t, section: x.s || null, icon: x.icon, g: x.g || x.s, numbered: x.num, free: x.free, flex: x.flex, counsel: !!x.counsel, asks: !!x.counsel, min: x.m }),
@@ -412,7 +414,7 @@ function keepOwn() { settings.mio = sheetItems().map(x => (x.kind === 'song' ? {
 function prepare() {
   const miss = missing();
   if (miss.length) { D.showMissing = true; refreshSheet(); focusKey(miss[0][0]); return; }
-  if (D.start !== null && D.start !== D.proposed) {
+  if (D.start !== null && D.start !== D.proposed && !D.cong) {
     settings.starts = { ...settings.starts, [D.id]: D.start };
     saveSettings();
   }
@@ -804,6 +806,8 @@ document.addEventListener('click', async e => {
       screen = 'live'; push(); render(); break;
     case 'pick': if (openCard) openCard.node.style.opacity = ''; openCard = cardPose(b); openSheet(b.dataset.id + (visit ? '-sorv' : '')); break;
     case 'own': openCard = null; openSheet('mio'); break;
+    case 'today': { const m = todayMeeting(); if (!m) { drawToday(); break; } openCard = null; openSheet(m.kind + (visit ? '-sorv' : ''), { start: m.time, cong: m.cong }); break; }
+    case 'cong': showCongs(); break;
     case 'version': showVersion(); break;
     case 'addown': {
       if (D.items.length >= OWN_MAX) break;
@@ -944,6 +948,76 @@ prep.addEventListener('pointerdown', e => {
   roll();
 });
 
+/* ================= CONGREGAZIONI =================
+   Nome, giorno e ora delle due adunanze. All'apertura si propone quella di oggi:
+   la prima che non è iniziata da più di mezz'ora. Il nome si vede solo qui, mai sul podio. */
+const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const KINDS = { infra: 'Infrasettimanale', festivo: 'Fine settimana' };
+const CONG_MAX = 4;
+const congs = () => (Array.isArray(settings.cong) ? settings.cong : []).filter(c => c && c.infra && c.festivo);
+function todayMeeting() {
+  const now = Sync.now(), day = new Date(now).getDay(), all = [];
+  congs().forEach((c, i) => Object.keys(KINDS).forEach(k => {
+    const m = c[k];
+    if (+m.day === day && /^\d\d:\d\d$/.test(m.time || '')) all.push({ cong: (c.name || '').trim() || 'Congregazione ' + (i + 1), kind: k, time: m.time, at: todayAt(m.time) });
+  }));
+  return all.filter(m => now < m.at + 30 * 60000).sort((a, b) => a.at - b.at)[0] || null;
+}
+function drawToday() {
+  const box = $('today');
+  if (!box) return;
+  const m = todayMeeting(), key = m ? [m.cong, m.kind, m.time, visit].join('|') : '';
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  if (!m) { box.innerHTML = ''; return; }
+  const art = m.kind === 'infra' ? tile({ section: 'tesori' }, 'draw') : tile({ icon: visit ? 'guest' : 'talk' }, 'draw');
+  box.innerHTML = `<button class="wide today rise" data-act="today">${art}<span class="txt"><b>Oggi alle ${esc(m.time)} · ${KINDS[m.kind]}</b><small>${esc(m.cong)}${visit ? ' · con il sorvegliante' : ''}</small></span><span class="btn main">Prepara</span></button>`;
+}
+setInterval(() => { if (screen === 'home' && prep.hidden) drawToday(); }, 30000);
+
+const dayHTML = (i, k, v) => `<select class="field" data-c="${i}" data-k="${k}" data-p="day" aria-label="Giorno: ${KINDS[k]}">${DAYS.map((d, n) => `<option value="${n}"${+v === n ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
+function congHTML(c, i) {
+  return `<div class="cong" style="--i:${i}">
+    <div class="cong-top"><input class="field cong-name" data-c="${i}" data-p="name" maxlength="40" placeholder="Nome della congregazione" value="${esc(c.name || '')}" aria-label="Nome della congregazione">
+      <button class="away" data-act="delcong" data-c="${i}" aria-label="Togli questa congregazione" title="Togli questa congregazione">${ICONS.bin}</button></div>
+    ${Object.keys(KINDS).map(k => `<div class="cong-row"><span>${KINDS[k]}</span>${dayHTML(i, k, c[k].day)}<input class="field time" type="time" data-c="${i}" data-k="${k}" data-p="time" value="${esc(c[k].time || '')}" aria-label="Ora: ${KINDS[k]}"></div>`).join('')}
+  </div>`;
+}
+async function showCongs() {
+  const list = congs().map(c => JSON.parse(JSON.stringify(c)));
+  const draw = d => {
+    d.querySelector('.congs').innerHTML = list.length ? list.map(congHTML).join('') : '<p class="cong-empty">Ancora nessuna. Senza congregazioni tutto resta com’è.</p>';
+    d.querySelector('[data-act="addcong"]').hidden = list.length >= CONG_MAX;
+  };
+  const save = () => { if (list.length) settings.cong = list; else delete settings.cong; saveSettings(); drawToday(); };
+  await openDialog(`<h2>${ICONS.gear}Congregazioni</h2>
+    <p>Scrivi giorno e ora delle adunanze: all’apertura SplitTime propone da solo quella di oggi. Il nome si vede solo su questo computer.</p>
+    <div class="congs"></div>
+    <button class="addpart addcong" data-act="addcong">${ui('plus')}Aggiungi congregazione</button>
+    <div class="dlg-foot"><button class="btn main" data-r="yes" autofocus>Fatto</button></div>`,
+  (e, d) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'addcong' && list.length < CONG_MAX) {
+      list.push({ name: '', infra: { day: 3, time: '19:00' }, festivo: { day: 0, time: '10:00' } });
+      draw(d); save(); d.querySelectorAll('.cong-name')[list.length - 1].focus();
+    }
+    if (b.dataset.act === 'delcong') { list.splice(+b.dataset.c, 1); draw(d); save(); }
+  },
+  d => {
+    d.classList.add('ask', 'congbox'); draw(d);
+    d.addEventListener('change', e => {
+      const f = e.target.closest('[data-p]');
+      if (!f) return;
+      const c = list[+f.dataset.c];
+      if (f.dataset.p === 'name') c.name = f.value.trim();
+      else c[f.dataset.k][f.dataset.p] = f.dataset.p === 'day' ? +f.value : f.value;
+      save();
+    });
+  });
+  drawToday();
+}
+
 /* ================= VERSIONE E AGGIORNAMENTI =================
    Fa tutto da solo: si scarica in sottofondo e vale dalla prossima apertura. Qui si vede solo a che punto è. */
 let release = null;
@@ -956,7 +1030,7 @@ function drawVersion() {
   const n = $('version');
   if (!n || !release || !release.versione) return;
   n.hidden = false; n.classList.toggle('new', release.stato === 'pronto');
-  n.textContent = release.stato === 'pronto' ? `Versione ${release.nuova} pronta: tocca qui per installarla` : 'Versione ' + release.versione;
+  n.textContent = release.stato === 'pronto' ? 'Nuova versione pronta · Tocca per aggiornare' : 'Versione ' + release.versione;
 }
 let loadedVersion = null;      // la versione con cui si è aperta questa pagina
 async function readVersion() {
@@ -985,7 +1059,7 @@ async function updateNow(d, draw) {
   d.going = true; say('Aggiorno… ci vogliono pochi secondi.');
   let r = {};
   try { r = await (await fetch('/api/riavvia', { method: 'POST', body: '{}' })).json(); } catch (e) {}
-  if (r.error) { d.going = false; return say(r.error === 'adunanza' ? 'C’è un timer o un’adunanza aperta. Quando hai finito, torna alla pagina iniziale e premi di nuovo «Aggiorna adesso».' : 'Non è riuscito: chiudi SplitTime e riaprilo.'); }
+  if (r.error) { d.going = false; return say(r.error === 'adunanza' ? 'C’è un timer in corso. Aggiorniamo quando hai finito, così il podio non si ferma.' : 'Non è riuscito: chiudi SplitTime e riaprilo.'); }
   const want = release.nuova, end = Date.now() + 45000;
   while (Date.now() < end) {
     await new Promise(ok => setTimeout(ok, 800));
@@ -996,12 +1070,15 @@ async function updateNow(d, draw) {
 async function showVersion() {
   const draw = d => {
     const ready = release.stato === 'pronto', look = d.querySelector('[data-look]');
-    d.querySelector('.state').textContent = d.say || (ready ? `La versione ${release.nuova} è pronta. Ci vogliono pochi secondi.` : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.');
+    d.querySelector('.state').textContent = d.say || (ready ? 'Bastano pochi secondi: la finestra si ricarica da sola e ritrovi tutto com’era.' : RELEASE[release.stato] || 'Gli aggiornamenti arrivano da soli, quando c’è internet.');
+    d.querySelector('.title').textContent = ready ? 'C’è un aggiornamento' : 'SplitTime ' + release.versione;
+    const done = d.querySelector('[data-r]');
+    done.textContent = ready ? 'Non ora' : 'Fatto'; done.classList.toggle('main', !ready);
     look.textContent = ready ? 'Aggiorna adesso' : 'Controlla adesso';
     look.classList.toggle('now', ready);
     look.disabled = release.stato === 'cerco' || !!d.going;
   };
-  await openDialog(`<h2>${logo()}SplitTime ${esc(release.versione)}</h2><p class="state" aria-live="polite"></p>
+  await openDialog(`<h2>${logo()}<span class="title"></span></h2><p class="state" aria-live="polite"></p>
     ${(release.novita || []).length ? `<details class="whatsnew"><summary>Novità di questa versione</summary>${newsHTML()}</details>` : ''}
     <button type="button" class="trial" data-trial aria-pressed="${settings.canale === 'prova'}"><span>Ricevi prima le versioni di prova<small>Solo per chi vuole provarle: lascia spento sul computer della sala.</small></span><i></i></button>
     <div class="dlg-foot"><button class="btn" data-look>Controlla adesso</button><button class="btn main" data-r="yes" autofocus>Fatto</button></div>`,
@@ -1239,7 +1316,7 @@ Sync.listeners.push(st => {
 });
 
 (async function init() {
-  $('ipadIcon').innerHTML = tile({ icon: 'screen' }, 'draw'); $('listIcon').innerHTML = ICONS.list; $('btnHome').innerHTML = ICONS.prev; $('phoneIcon').innerHTML = tile({ icon: 'remote' }, 'draw');
+  $('ipadIcon').innerHTML = tile({ icon: 'screen' }, 'draw'); $('listIcon').innerHTML = ICONS.list; $('gearIcon').innerHTML = ICONS.gear; $('btnHome').innerHTML = ICONS.prev; $('phoneIcon').innerHTML = tile({ icon: 'remote' }, 'draw');
   $('splashIcon').innerHTML = logo('open');
   setTimeout(() => reveal(), 2500);      // anche se il motore non risponde
   try { settings = await (await fetch('/api/settings')).json() || {}; } catch (e) {}

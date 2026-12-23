@@ -57,15 +57,15 @@ WelcomeFontSize=15
 ClickNext=
 SetupWindowTitle=Installazione di %1
 WelcomeLabel1=Benvenuto in SplitTime
-WelcomeLabel2=Il timer per le adunanze, semplice da usare.%n%nLo comandi da questo computer e il tempo si vede sul podio, su un tablet o su un secondo schermo.%n%nFunziona anche senza internet. Ci vuole meno di un minuto.
+WelcomeLabel2=Tempi chiari, adunanze puntuali.%n%nSplitTime mostra a chi parla quanto tempo resta, su un tablet o su un secondo schermo.
 WizardSelectTasks=Ultime scelte
-SelectTasksDesc=Vanno bene già così: premi Installa.
+SelectTasksDesc=Ti consigliamo di lasciarle tutte e due.
 SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
 WizardInstalling=Installo SplitTime
 InstallingLabel=Ancora un attimo.
 FinishedHeadingLabel=SplitTime è pronto
-FinishedLabel=Lo trovi sul Desktop e nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
-FinishedLabelNoIcons=Lo trovi nel menu Start, in tutti gli account di questo computer.%n%nPer far vedere il timer sul podio, apri il programma e premi «Collega schermo», in alto a destra.%n%nQuando c'è internet si aggiorna da solo, mai durante un'adunanza.
+FinishedLabel=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
+FinishedLabelNoIcons=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
 ClickFinish=
 
 [Tasks]
@@ -131,7 +131,7 @@ var P: TWizardPage;
 begin
   WizardForm.WelcomeLabel2.Font.Size := 10;
   WizardForm.FinishedLabel.Font.Size := 10;
-  P := CreateCustomPage(wpWelcome, 'Come funziona', 'In quattro passi, uguali a ogni adunanza.');
+  P := CreateCustomPage(wpWelcome, 'Come funziona', 'Bastano pochi secondi prima di ogni adunanza.');
   Riga(P, 0, 'steps', 'Prepari il programma', 'Scegli l''adunanza e scrivi i minuti delle parti. Oppure usi un timer semplice, o un programma tutto tuo.');
   Riga(P, 1, 'screen', 'Colleghi lo schermo', 'Un tablet sulla stessa rete o un monitor con il cavo: mostra il tempo a chi parla.');
   Riga(P, 2, 'timer', 'Premi Avvia e vai avanti', 'Verde, giallo, rosso: si capisce a colpo d''occhio. Se c''è ritardo, lo studio si accorcia da solo.');
