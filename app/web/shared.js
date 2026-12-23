@@ -110,12 +110,12 @@ const itemSec = it => (it.kind === 'song' ? SONG_SEC : it.sec + (it.counsel ? CO
 const sumSec = items => items.reduce((t, it) => t + itemSec(it), 0);
 
 /* Minuti della parte elastica (lo studio biblico) perché l'adunanza finisca in orario.
-   startMs = quando inizia; mai più lunga del previsto. Arrotonda al mezzo minuto. */
+   startMs = quando inizia; mai più lunga del previsto. Al secondo: finisce proprio all’ora giusta. */
 function flexSec(meeting, i, startMs) {
   const it = meeting.items[i];
   if (!it.flex || !meeting.targetAt) return it.sec;
   const room = (meeting.targetAt - startMs) / 1000 - sumSec(meeting.items.slice(i + 1));
-  return Math.min(it.sec, Math.max(60, Math.round(room / 30) * 30));
+  return Math.min(it.sec, Math.max(60, Math.floor(room)));
 }
 
 /* Come andrà l'adunanza da adesso in poi: ora di fine e durata dello studio biblico. */
@@ -207,6 +207,17 @@ function deriveView(st, now) {
 
 const MAX_MIN = 180;
 const clampMin = v => Math.max(1, Math.min(MAX_MIN, v));
+const clampSec = v => Math.max(10, Math.min(MAX_MIN * 60, Math.round(v)));
+/* Durata scritta a mano: «8», «8:30», «8.30» o «8,30» → secondi (0 se non si capisce).
+   Una cifra dopo i due punti vale le decine: mentre scrivi «8:3» è già 8:30. */
+function parseDur(v) {
+  const m = String(v).trim().match(/^(\d{1,3})(?:[:.,](\d{0,2}))?$/);
+  if (!m) return 0;
+  const s = m[2] || '';
+  return Number(m[1]) * 60 + Math.min(59, s.length === 1 ? Number(s) * 10 : Number(s || 0));
+}
+const editDur = sec => (sec ? (sec % 60 ? `${Math.floor(sec / 60)}:${pad(sec % 60)}` : String(sec / 60)) : '');
+const durChars = v => v.replace(/[^\d:.,]/g, '').replace(/([:.,].*)[:.,]/, '$1');
 const fmtMin = sec => (sec % 60 ? fmtDur(sec) : `${sec / 60} min`);
 
 /* ---------- comandi ----------
@@ -289,13 +300,17 @@ const Live = {
   edit(st, i, value, check) {
     const x = st.meeting.items[i], running = st.run.phase === 'item' && st.run.index === i, was = itemSec(x);
     if (x.kind === 'song') { if (value >= 0) x.number = value || null; }      // senza numero si vede solo il simbolo
-    else if (value > 0 && value !== this.value(st, i)) {
-      x.sec = clampMin(value) * 60;
+    else if (value > 0 && clampSec(value * 60) !== this.sec(st, i)) {      // value in minuti, anche con i secondi (8.5 = 8:30)
+      x.sec = clampSec(value * 60);
       if (x.timer) x.timer.extra = 0;
       if (running) st.run.extra = 0;
     }
     if (check != null) x[this.flexible(st, i) ? 'flex' : 'counsel'] = check;
     if (i > st.run.index && itemSec(x) !== was) this.refit(st);
+  },
+  sec(st, i) {
+    const x = st.meeting.items[i], running = st.run.phase === 'item' && st.run.index === i;
+    return Math.round(x.sec + ((running ? st.run.extra : x.timer && x.timer.extra) || 0));
   },
   value(st, i) {
     const x = st.meeting.items[i], running = st.run.phase === 'item' && st.run.index === i;
@@ -356,11 +371,12 @@ const Manual = {
     st.by = { id: ME, at: now };
   },
   /* Mentre corre non si tocca il tempo sullo schermo: si prepara il prossimo. */
-  setMin(st, min) {
+  setMin(st, min) { this.setSec(st, min * 60); },
+  setSec(st, sec) {
     const it = st.meeting.items[0];
-    if (st.run.phase === 'item') { it.next = clampMin(min) * 60; return; }
+    if (st.run.phase === 'item') { it.next = clampSec(sec); return; }
     if (st.run.phase === 'stop') this.fresh(st);
-    it.sec = clampMin(min) * 60;
+    it.sec = clampSec(sec);
   },
   setUp(st, up) { if (st.run.phase === 'stop') this.fresh(st); st.meeting.items[0].up = up; },
 };

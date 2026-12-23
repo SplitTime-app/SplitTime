@@ -27,7 +27,7 @@
 .man-step button:hover { color: var(--accent-text); } .man-step button:active { transform: scale(.88); } .man-step svg { stroke-width: 4; }
 .man-step label { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: text; }
 .man-step small { color: var(--muted); font-size: 14px; line-height: 1.2; }
-.man .man-num { width: 2em; height: 60px; padding: 0; background: none; text-align: center; font-size: 58px; line-height: 1; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; outline: none; }
+.man .man-num { width: auto; field-sizing: content; min-width: 1.3em; max-width: 4em; height: 60px; padding: 0; background: none; text-align: center; font-size: 58px; line-height: 1; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; outline: none; }
 .man .man-num:focus { color: var(--accent-text); } .man .man-num::selection { background: transparent; color: var(--accent-text); }
 @media (max-height: 640px) { .man-other { padding: 8px 12px; border-radius: 18px; } .man .man-num { height: 44px; font-size: 36px; } .man-step { margin-top: 0; } .man-step button { width: 44px; height: 44px; padding: 11px; } }
 .dg { display: inline-block; }

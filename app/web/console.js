@@ -220,7 +220,7 @@ function missing() {
   return out;
 }
 
-const minutesHTML = (val, name) => `<span class="mins"><input class="field" data-min inputmode="numeric" maxlength="3" value="${val || ''}" aria-label="Minuti: ${esc(name)}"><span class="unit">min</span></span>`;
+const minutesHTML = (val, name) => `<span class="mins"><input class="field" data-min inputmode="decimal" maxlength="6" value="${editDur(Math.round((val || 0) * 60))}" aria-label="Minuti: ${esc(name)} (anche con i secondi, come 8:30)"><span class="unit">min</span></span>`;
 const hasAdvice = it => it.section === 'efficaci' || !!it.asks;
 
 /* Riga del programma personalizzato: si trascina dalle due lineette, si toglie con la X. */
@@ -361,7 +361,7 @@ function refreshSheet() {
     end = fmtClock(p.end);
     if (study && p.flex < study.sec) note = `Durerà <b>${fmtMin(p.flex)}</b> per finire in orario`;
   }
-  if (D.tpl.own) { const sec = sheetItems().reduce((t, x) => t + (x.kind === 'song' ? SONG_SEC : (x.min || 0) * 60), 0); end = sec ? (sec >= 3600 ? `${Math.floor(sec / 3600)}h ${pad(sec % 3600 / 60)}` : sec / 60 + ' min') : ''; }
+  if (D.tpl.own) { const sec = sheetItems().reduce((t, x) => t + (x.kind === 'song' ? SONG_SEC : Math.round((x.min || 0) * 60)), 0); end = sec ? (sec >= 3600 ? `${Math.floor(sec / 3600)}h ${pad(Math.floor(sec % 3600 / 60))}` : fmtMin(sec)) : ''; }
   $('sheetInfo').innerHTML = info;
   if (D.tpl.own) $('sheetEnd').textContent = end || '0 min'; else rollDigits($('sheetEnd'), end || '--:--');
   $('endBox').classList.toggle('wait', !end);
@@ -395,7 +395,7 @@ function focusKey(key) {
 function finalItems() {
   return sheetItems().map(it => it.kind === 'song'
     ? { kind: 'song', label: it.label, number: it.number, custom: it.custom }
-    : { kind: 'part', section: it.section, icon: it.icon, num: it.num, title: it.title.trim() || 'Timer', auto: it.auto, generic: it.generic, sec: it.min * 60, counsel: it.counsel, asks: it.asks, flex: it.flex });
+    : { kind: 'part', section: it.section, icon: it.icon, num: it.num, title: it.title.trim() || 'Timer', auto: it.auto, generic: it.generic, sec: Math.round(it.min * 60), counsel: it.counsel, asks: it.asks, flex: it.flex });
 }
 
 function newMeeting() {
@@ -502,7 +502,7 @@ function fieldValue(n) {
   const f = n.dataset.f, i = Number(f.replace(/\D/g, '')), it = S.meeting.items[i];
   if (f === 'start') return fmtClock(S.meeting.startAt);
   if (f.startsWith('name')) return /^(Parte|Timer) \d+$/.test(it.title) ? '' : it.title;
-  return String(Live.value(S, i) || '');
+  return it.kind === 'song' ? String(Live.value(S, i) || '') : editDur(Live.sec(S, i));
 }
 /* Si ridisegna solo se cambia, senza disturbare chi sta scrivendo. */
 function fillList(html) {
@@ -561,8 +561,8 @@ function saveField(t) {
     settings.starts = { ...settings.starts, [S.meeting.tpl]: v };
     saveSettings();
   } else if (f.startsWith('name')) it.title = v || it.auto || 'Parte ' + it.num;
-  else if (it.kind !== 'song' && !Number(v)) return;      // senza minuti resta quello di prima
-  else Live.edit(S, i, Number(v));
+  else if (it.kind !== 'song' && !parseDur(v)) return;      // senza minuti resta quello di prima
+  else Live.edit(S, i, it.kind === 'song' ? Number(v) : parseDur(v) / 60);
   push(); render();
 }
 /* Finito il cantico il tasto si trasforma: da «Parte successiva» ad «Avvia». */
@@ -612,7 +612,7 @@ function renderLive() {
     const cur = i === at, song = it.kind === 'song', name = song ? it.label || 'Cantico' : itemName(it), past = it.done && it.used != null;
     const right = song ? `<span class="mins"><input class="field" data-song data-f="no${i}" placeholder="n." inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Numero: ${esc(name)}"></span>`
       : past ? `<span class="dur ${it.used > it.limit ? 'over' : ''}">${fmtDur(it.used)} su ${fmtDur(it.limit)}</span>`
-      : `<label class="mins"><input class="field" data-min data-f="min${i}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Minuti: ${esc(name)}"><span class="unit">min</span></label>`;
+      : `<label class="mins"><input class="field" data-min data-f="min${i}" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Minuti: ${esc(name)} (anche con i secondi, come 8:30)"><span class="unit">min</span></label>`;
     const more = openRow === i ? moreHTML(it, i, at) : '';
     return `<div class="part ${more ? 'open' : ''}"><div class="item ${cur ? 'cur' : it.done || i < at ? 'done' : ''}" ${cur ? 'aria-current="step"' : ''}>
       <button class="open-row" data-act="edit" data-i="${i}" aria-expanded="${!!more}">${tile(it)}<span class="name">${esc(name)}${song ? '' : `<small data-sub-of="${i}"></small>`}</span></button>${right}</div>${more ? `<div class="more">${more}</div>` : ''}</div>`;
@@ -866,7 +866,8 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.matches('[data-min], [data-song]')) t.value = digits(t.value);
+  if (t.matches('[data-song]')) t.value = digits(t.value);
+  if (t.matches('[data-min]')) t.value = durChars(t.value);
   if (t.closest('#pList')) { clearTimeout(saveField.t); saveField.t = setTimeout(saveField, t.matches('[data-song]') ? 500 : 1200, t); return; }
   if (!D || t.closest('dialog')) return;
   if (t.id === 'start') D.start = t.value;
@@ -877,7 +878,7 @@ document.addEventListener('input', e => {
     if (t.matches('[data-title]')) it.title = t.value;
     else if (t.matches('[data-name]')) it.name = /^\s*(Parte \d+)?\s*$/.test(t.value) ? '' : t.value;
     else if (t.matches('[data-song]')) it.number = Number(t.value) || null;
-    else it.min = Number(t.value) ? Math.min(MAX_MIN, Number(t.value)) : null;
+    else { const s = parseDur(t.value); it.min = s ? Math.min(MAX_MIN * 60, s) / 60 : null; }
   }
   refreshSheet();
 });
@@ -903,7 +904,7 @@ document.addEventListener('keydown', e => {
     } else if (e.key === 'Escape') { t.value = fieldValue(t); t.blur(); }
     else if (t.matches('[data-min]') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
-      t.value = clampMin((Number(t.value) || 0) + (e.key === 'ArrowUp' ? 1 : -1));
+      t.value = editDur(clampSec(Math.max(60, parseDur(t.value) + (e.key === 'ArrowUp' ? 60 : -60))));
       t.dispatchEvent(new Event('input', { bubbles: true }));
     }
     return;
