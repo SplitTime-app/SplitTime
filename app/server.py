@@ -770,13 +770,25 @@ def main():
         journal("aperto in un altro account")
         if WINDOWS_APP:
             windows.message(say(it="SplitTime è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.",
-                                en="SplitTime is already open in another account on this computer.\n\nClose it there, then try again."))
+                                en="SplitTime is already open in another account on this computer.\n\nClose it there, then try again.",
+                                es="SplitTime ya está abierto en otra cuenta de esta computadora.\n\nCiérralo allí y vuelve a intentarlo.",
+                                pt="O SplitTime já está aberto em outra conta deste computador.\n\nFeche-o lá e tente de novo.",
+                                fr="SplitTime est déjà ouvert dans un autre compte de cet ordinateur.\n\nFerme-le là-bas, puis réessaie.",
+                                de="SplitTime ist bereits in einem anderen Konto auf diesem Computer geöffnet.\n\nSchließ es dort und versuch es dann noch einmal.",
+                                ro="SplitTime este deja deschis în alt cont pe acest calculator.\n\nÎnchide-l acolo, apoi încearcă din nou.",
+                                sq="SplitTime është tashmë i hapur në një llogari tjetër të këtij kompjuteri.\n\nMbylle atje, pastaj provo përsëri."))
         return
     except OSError:
         if WINDOWS_APP:
             journal("porta occupata")
             return windows.message(say(it=f"Un altro programma sta usando la porta {PORT}, quindi SplitTime non può partire.\n\nChiudi l'altro programma o riavvia il computer, poi riprova.",
-                                       en=f"Another program is using port {PORT}, so SplitTime can't start.\n\nClose the other program or restart the computer, then try again."), error=True)
+                                       en=f"Another program is using port {PORT}, so SplitTime can't start.\n\nClose the other program or restart the computer, then try again.",
+                                       es=f"Otro programa está usando el puerto {PORT}, así que SplitTime no puede iniciarse.\n\nCierra el otro programa o reinicia la computadora y vuelve a intentarlo.",
+                                       pt=f"Outro programa está usando a porta {PORT}, então o SplitTime não pode iniciar.\n\nFeche o outro programa ou reinicie o computador e tente de novo.",
+                                       fr=f"Un autre programme utilise le port {PORT}, donc SplitTime ne peut pas démarrer.\n\nFerme l’autre programme ou redémarre l’ordinateur, puis réessaie.",
+                                       de=f"Ein anderes Programm nutzt den Port {PORT}, deshalb kann SplitTime nicht starten.\n\nSchließ das andere Programm oder starte den Computer neu und versuch es dann noch einmal.",
+                                       ro=f"Alt program folosește portul {PORT}, așa că SplitTime nu poate porni.\n\nÎnchide celălalt program sau repornește calculatorul, apoi încearcă din nou.",
+                                       sq=f"Një program tjetër po përdor portën {PORT}, prandaj SplitTime nuk mund të niset.\n\nMbyll programin tjetër ose rinis kompjuterin, pastaj provo përsëri."), error=True)
         print(f"La porta {PORT} è già in uso: forse il timer è già aperto.")
         Life.show()
         return

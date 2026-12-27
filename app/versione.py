@@ -3,7 +3,7 @@ VERSIONE = "1.2.0"
 # Cosa è cambiato in questa versione: si vede una volta, la prima apertura dopo l'aggiornamento.
 # Frasi brevi, per chi usa il programma, non per chi lo scrive.
 NOVITA = [
-    "SplitTime parla anche inglese: la lingua si sceglie nell’ingranaggio. Il podio e il telecomando la seguono da soli.",
+    "SplitTime parla più lingue: italiano, inglese, spagnolo, portoghese, francese, tedesco, rumeno e albanese. La lingua si sceglie nell’ingranaggio; il podio e il telecomando la seguono da soli.",
     "A ogni apertura SplitTime controlla se c’è una versione nuova e te la propone subito: basta premere «Aggiorna adesso».",
     "Il tasto grande dice cosa succede: «Passa ai consigli», «Fine parte», «Fine consigli». Mentre il tempo corre c’è solo lui, così i consigli non si saltano più per sbaglio.",
     "Nel programma i consigli hanno la loro riga, sotto la parte.",
