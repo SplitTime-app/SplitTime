@@ -1,8 +1,9 @@
-VERSIONE = "1.1.9"
+VERSIONE = "1.1.10"
 
 # Cosa è cambiato in questa versione: si vede una volta, la prima apertura dopo l'aggiornamento.
 # Frasi brevi, per chi usa il programma, non per chi lo scrive.
 NOVITA = [
+    "A ogni apertura SplitTime controlla se c’è una versione nuova e te la propone subito: basta premere «Aggiorna adesso».",
     "Il tasto grande dice cosa succede: «Passa ai consigli», «Fine parte», «Fine consigli». Mentre il tempo corre c’è solo lui, così i consigli non si saltano più per sbaglio.",
     "Nel programma i consigli hanno la loro riga, sotto la parte.",
     "Nuovo tasto «Sistema schermo», in alto accanto al telecomando: mette la riunione di Zoom, JW Library e SplitTime ognuno al suo posto. Funziona anche mentre il timer corre.",

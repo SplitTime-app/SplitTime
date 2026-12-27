@@ -187,7 +187,7 @@ class Updates:
         return self.state == "pronto" or bool(self.waiting())
 
     def watch(self):
-        """In sottofondo, mai con un'adunanza in corso."""
+        """In sottofondo, mai con un'adunanza in corso. Appena aperto controlla la finestra stessa (vedi console.js)."""
         time.sleep(15)
         while True:
             if not self.busy() and not self.ready() and time.time() - self.last > (EVERY if self.state != "assente" else 900):

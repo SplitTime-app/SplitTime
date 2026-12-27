@@ -1226,6 +1226,25 @@ async function readVersion() {
   loadedVersion = loadedVersion || release.versione;
   drawVersion();
   showNews();
+  lookAtOpening();
+}
+/* A ogni apertura: si controlla subito e, se c'è una versione nuova, si propone. Così nessuno resta indietro.
+   Mai con un'adunanza in corso, e una volta sola per apertura. */
+const meetingOn = () => !!(S.meeting && S.run && S.run.phase !== 'done');
+async function lookAtOpening() {
+  if (lookAtOpening.done || !release || meetingOn()) return;
+  lookAtOpening.done = true;
+  if (release.stato !== 'pronto' && release.stato !== 'cerco') {
+    try { release = await (await fetch('/api/aggiorna', { method: 'POST', body: '{}' })).json(); } catch (e) { return; }
+    drawVersion();
+  }
+  offerUpdate();
+}
+function offerUpdate() {
+  if (release.stato !== 'pronto' || offerUpdate.done) return;
+  if (meetingOn() || screen !== 'home' || document.querySelector('dialog') || !prep.hidden) return setTimeout(offerUpdate, 5000);      // appena è libero
+  offerUpdate.done = true;
+  showVersion();
 }
 const newsHTML = () => `<ul class="news">${release.novita.map((t, i) => `<li style="--i:${i}">${ICONS.check}<span>${esc(t)}</span></li>`).join('')}</ul>`;
 /* Dopo un aggiornamento, una volta sola: cosa è cambiato. Mai a metà di qualcosa: solo appena aperto, dalla pagina iniziale. */
