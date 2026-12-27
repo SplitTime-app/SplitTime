@@ -90,21 +90,28 @@
   <div class="lost" id="conn" role="status"></div>
 </div>
 <script>window.RUOLO = location.search.startsWith('?schermo') ? 'schermo&id=' + encodeURIComponent(new URLSearchParams(location.search).get('id') || '') : 'ipad';</script>
+<script src="/lingue.js"></script>
+<script src="/lingue/en.js"></script>
 <script src="/shared.js"></script>
 <script>
+/* Lingua: quella scelta sul computer. Si parte con l'ultima vista, così non si vede prima l'italiano. */
+avviaLingua(localStorage.getItem('lingua') || linguaDi(navigator.languages));
+fetch('/api/ipad', { cache: 'no-store' }).then(r => r.json()).then(({ lingua }) => { if (LINGUE[lingua] && lingua !== LINGUA) { localStorage.setItem('lingua', lingua); location.reload(); } }).catch(() => {});
+
 'use strict';
 const $ = id => document.getElementById(id);
 const el = { app: $('app'), crown: $('crown'), head: $('head'), song: $('song'), mid: $('mid'), sub: $('sub'), bigicon: $('bigicon'),
   over: $('over'), under: $('under'), digits: $('digits'), after: $('after'), conn: $('conn') };
 
 function setHTML(node, html) { if (node.html !== html) { node.html = html; node.innerHTML = html; } }
-function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+function setText(node, text) { scrivi(node, text); }
 
 /* Adatta le cifre alla colonna: più grandi possibile senza uscire. */
 let fitKey = '';
 function fitDigits(text) {
   setText(el.digits, text);
   if (!text) return;
+  if (LINGUA !== 'it') traduciNodo(el.app);      // si misura il testo già tradotto
   const box = el.mid;
   const key = text.replace(/\d/g, '0') + '|' + box.clientWidth + 'x' + box.clientHeight + '|' + el.head.textContent + (el.song.textContent ? '~' : '') + el.after.textContent + el.sub.textContent + el.bigicon.innerHTML.length;
   if (key === fitKey) return;
@@ -126,7 +133,7 @@ function render() {
   switch (v.kind) {
     case 'clock': case 'done': case 'manual':      // nessuna adunanza in corso: solo l'orologio
       digits = fmtClock(now);
-      after = `<span class="date">${new Date(now).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
+      after = `<span class="date" data-tal-quale>${new Date(now).toLocaleDateString(LINGUA, { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
       break;
     case 'precount':
       sub = 'Inizio tra'; digits = fmtDur(Math.ceil(v.remaining));
@@ -169,7 +176,7 @@ if (window.RUOLO !== 'ipad') {
   let whole = ask.get('schermo') === 'pieno';      // aperta dal programma: è già a schermo intero
   const hint = () => { $('hint').hidden = whole || !!document.fullscreenElement || !root.requestFullscreen; };
   const full = () => { if (!whole && !document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {}); };
-  root.classList.add('schermo'); document.title = 'Timer sul secondo schermo';
+  root.classList.add('schermo'); document.title = T('Timer sul secondo schermo');
   addEventListener('click', full);
   document.addEventListener('fullscreenchange', hint); hint();
   /* Ogni tanto il browser parte senza riempire lo schermo: si riapre da solo una volta, poi basta un clic. */
@@ -191,7 +198,8 @@ window.addEventListener('resize', () => { fitKey = ''; render(); });
 let version = null, steady = 0;
 setInterval(async () => {
   try {
-    const { versione } = await (await fetch('/api/ipad', { cache: 'no-store' })).json();
+    const { versione, lingua } = await (await fetch('/api/ipad', { cache: 'no-store' })).json();
+    if (LINGUE[lingua] && lingua !== LINGUA) { localStorage.setItem('lingua', lingua); return location.reload(); }      // lingua cambiata sul computer
     version = version || versione;
     steady = versione !== version ? steady + 1 : 0;
     if (steady >= 3) location.reload();

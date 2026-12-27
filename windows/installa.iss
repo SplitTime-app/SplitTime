@@ -45,7 +45,9 @@ SolidCompression=yes
 CloseApplications=no
 
 [Languages]
+; la lingua si sceglie da sola, quella di Windows (se non c'è, l'italiano)
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [LangOptions]
 DialogFontName=Segoe UI
@@ -54,23 +56,72 @@ WelcomeFontName=Segoe UI
 WelcomeFontSize=15
 
 [Messages]
-ClickNext=
-SetupWindowTitle=Installazione di %1
-WelcomeLabel1=Benvenuto in SplitTime
-WelcomeLabel2=Tempi chiari, adunanze puntuali.%n%nSplitTime mostra a chi parla quanto tempo resta, su un tablet o su un secondo schermo.
-WizardSelectTasks=Ultime scelte
-SelectTasksDesc=Ti consigliamo di lasciarle tutte e due.
-SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
-WizardInstalling=Installo SplitTime
-InstallingLabel=Ancora un attimo.
-FinishedHeadingLabel=SplitTime è pronto
-FinishedLabel=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
-FinishedLabelNoIcons=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
-ClickFinish=
+it.ClickNext=
+it.SetupWindowTitle=Installazione di %1
+it.WelcomeLabel1=Benvenuto in SplitTime
+it.WelcomeLabel2=Tempi chiari, adunanze puntuali.%n%nSplitTime mostra a chi parla quanto tempo resta, su un tablet o su un secondo schermo.
+it.WizardSelectTasks=Ultime scelte
+it.SelectTasksDesc=Ti consigliamo di lasciarle tutte e due.
+it.SelectTasksLabel2=Tablet e telefono si collegano solo dalla stessa rete di questo computer.
+it.WizardInstalling=Installo SplitTime
+it.InstallingLabel=Ancora un attimo.
+it.FinishedHeadingLabel=SplitTime è pronto
+it.FinishedLabel=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
+it.FinishedLabelNoIcons=Tutto pronto. Apri SplitTime, scegli l'adunanza e premi «Collega schermo» per il podio.%n%nAl resto pensa lui: anche agli aggiornamenti.
+it.ClickFinish=
+en.ClickNext=
+en.SetupWindowTitle=%1 Setup
+en.WelcomeLabel1=Welcome to SplitTime
+en.WelcomeLabel2=Clear times, meetings on time.%n%nSplitTime shows the speaker how much time is left, on a tablet or a second screen.
+en.WizardSelectTasks=Last choices
+en.SelectTasksDesc=We recommend keeping both.
+en.SelectTasksLabel2=Tablets and phones can only connect from the same network as this computer.
+en.WizardInstalling=Installing SplitTime
+en.InstallingLabel=Just a moment.
+en.FinishedHeadingLabel=SplitTime is ready
+en.FinishedLabel=All set. Open SplitTime, choose the meeting and press “Connect screen” for the podium.%n%nIt takes care of the rest, updates included.
+en.FinishedLabelNoIcons=All set. Open SplitTime, choose the meeting and press “Connect screen” for the podium.%n%nIt takes care of the rest, updates included.
+en.ClickFinish=
+
+[CustomMessages]
+it.Desktop=Metti l'icona sul Desktop
+en.Desktop=Put the icon on the Desktop
+it.Rete=Permetti a tablet e telefono di collegarsi
+en.Rete=Let tablets and phones connect
+it.Commento=Timer per le adunanze
+en.Commento=Timer for meetings
+it.Apri=Apri SplitTime
+en.Apri=Open SplitTime
+it.ComeTitolo=Come funziona
+en.ComeTitolo=How it works
+it.ComeSotto=Bastano pochi secondi prima di ogni adunanza.
+en.ComeSotto=It only takes a few seconds before each meeting.
+it.R1t=Prepari il programma
+en.R1t=Prepare the program
+it.R1=Scegli l'adunanza e scrivi i minuti delle parti. Oppure usi un timer semplice, o un programma tutto tuo.
+en.R1=Choose the meeting and type the minutes of the parts. Or use a simple timer, or a program of your own.
+it.R2t=Colleghi lo schermo
+en.R2t=Connect the screen
+it.R2=Un tablet sulla stessa rete o un monitor con il cavo: mostra il tempo a chi parla.
+en.R2=A tablet on the same network or a monitor with a cable: it shows the speaker the time.
+it.R3t=Premi Avvia e vai avanti
+en.R3t=Press Start and move on
+it.R3=Verde, giallo, rosso: si capisce a colpo d'occhio. Se c'è ritardo, lo studio si accorcia da solo.
+en.R3=Green, yellow, red: clear at a glance. If you're running late, the study shortens by itself.
+it.R4t=Se vuoi, usi il telefono
+en.R4t=If you like, use your phone
+it.R4=Diventa un telecomando: avvii e fermi il tempo da dove sei.
+en.R4=It becomes a remote: start and stop the time from where you are.
+it.Aperto=%1 è aperto e va chiuso. Se c'è un'adunanza in corso, il timer si ferma.
+en.Aperto=%1 is open and needs to be closed. If a meeting is in progress, the timer will stop.
+it.Chiudo=Lo chiudo?
+en.Chiudo=Close it?
+it.Chiudilo=Chiudi %1 e poi riprova.
+en.Chiudilo=Close %1 and try again.
 
 [Tasks]
-Name: "desktop"; Description: "Metti l'icona sul Desktop"
-Name: "rete"; Description: "Permetti a tablet e telefono di collegarsi"
+Name: "desktop"; Description: "{cm:Desktop}"
+Name: "rete"; Description: "{cm:Rete}"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\app"
@@ -80,14 +131,14 @@ Source: "immagini\*"; Excludes: "lato-*,logo-*"; Flags: dontcopy
 Source: "..\programma\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "{#Gruppo}"
-Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "Timer per le adunanze"; AppUserModelID: "{#Gruppo}"; Tasks: desktop
+Name: "{autoprograms}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "{cm:Commento}"; AppUserModelID: "{#Gruppo}"
+Name: "{autodesktop}\{#Nome}"; Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "{cm:Commento}"; AppUserModelID: "{#Gruppo}"; Tasks: desktop
 
 [Run]
 ; prima si toglie la regola di prima, che vale solo per la cartella di prima
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#Nome}"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Nome}"" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any program=""{app}\{#Nome}.exe"""; Flags: runhidden; Tasks: rete; StatusMsg: "Permetto a tablet e telefono di collegarsi..."
-Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; Description: "Apri SplitTime"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#Nome}.exe"; Parameters: """{app}\avvio.py"""; WorkingDir: "{app}"; Description: "{cm:Apri}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{#Nome}.exe"""; Flags: runhidden; RunOnceId: "chiudi"
@@ -131,11 +182,11 @@ var P: TWizardPage;
 begin
   WizardForm.WelcomeLabel2.Font.Size := 10;
   WizardForm.FinishedLabel.Font.Size := 10;
-  P := CreateCustomPage(wpWelcome, 'Come funziona', 'Bastano pochi secondi prima di ogni adunanza.');
-  Riga(P, 0, 'steps', 'Prepari il programma', 'Scegli l''adunanza e scrivi i minuti delle parti. Oppure usi un timer semplice, o un programma tutto tuo.');
-  Riga(P, 1, 'screen', 'Colleghi lo schermo', 'Un tablet sulla stessa rete o un monitor con il cavo: mostra il tempo a chi parla.');
-  Riga(P, 2, 'timer', 'Premi Avvia e vai avanti', 'Verde, giallo, rosso: si capisce a colpo d''occhio. Se c''è ritardo, lo studio si accorcia da solo.');
-  Riga(P, 3, 'remote', 'Se vuoi, usi il telefono', 'Diventa un telecomando: avvii e fermi il tempo da dove sei.');
+  P := CreateCustomPage(wpWelcome, CustomMessage('ComeTitolo'), CustomMessage('ComeSotto'));
+  Riga(P, 0, 'steps', CustomMessage('R1t'), CustomMessage('R1'));
+  Riga(P, 1, 'screen', CustomMessage('R2t'), CustomMessage('R2'));
+  Riga(P, 2, 'timer', CustomMessage('R3t'), CustomMessage('R3'));
+  Riga(P, 3, 'remote', CustomMessage('R4t'), CustomMessage('R4'));
 end;
 
 function Esegui(Programma, Parametri: String): Integer;
@@ -206,13 +257,13 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if Aperto then begin
-    if SuppressibleMsgBox('{#Nome} è aperto e va chiuso. Se c''è un''adunanza in corso, il timer si ferma.' + #13#10#13#10 + 'Lo chiudo?', mbConfirmation, MB_YESNO, IDYES) = IDYES then begin
+    if SuppressibleMsgBox(FmtMessage(CustomMessage('Aperto'), ['{#Nome}']) + #13#10#13#10 + CustomMessage('Chiudo'), mbConfirmation, MB_YESNO, IDYES) = IDYES then begin
       Esegui('taskkill.exe', '/F /T /IM "{#Nome}.exe"');
       Esegui('taskkill.exe', '/F /T /IM "{#Vecchio}.exe"');
       Esegui('WindowsPowerShell\v1.0\powershell.exe', '{#ChiudiFinestre}');
       Sleep(1500);
     end else
-      Result := 'Chiudi {#Nome} e poi riprova.';
+      Result := FmtMessage(CustomMessage('Chiudilo'), ['{#Nome}']);
   end;
 end;
 

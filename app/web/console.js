@@ -65,7 +65,7 @@ const newPart = b => ({ kind: 'part', section: b, numbered: true, generic: true,
 
 /* ================= STATO ================= */
 let S = { meeting: null, run: null, rev: 0 };
-let settings = {};
+let settings = {}, firstRun = false;
 let screen = 'home';      // home | sheet | live
 let visit = false;        // visita del sorvegliante
 let D = null;             // programma in compilazione
@@ -158,8 +158,8 @@ function setVisit() {
   view.querySelector('.home').classList.toggle('visit', visit);
   drawToday();
   const hi = $('helloTxt'), txt = visit ? 'Il sorvegliante è con noi! Quale adunanza prepariamo?' : 'Quale adunanza prepariamo?';
-  if (hi.textContent !== txt) {
-    const first = !hi.textContent; hi.textContent = txt;
+  if (hi._t !== txt) {
+    const first = !hi.textContent; scrivi(hi, txt);
     if (!first && !calm()) hi.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22,.8,.24,1)' });
   }
 }
@@ -652,7 +652,7 @@ function renderTimer() {
   $('stage').classList.toggle('running', phase === 'item');
   const next = Manual.waiting(S), end = $('bar').querySelector('.end'), say = next ? 'Avvia ' + fmtMin(next) : 'Termina';
   $('bar').classList.toggle('stopped', stop || !!next); end.classList.toggle('then', !!next);      // timer già preparato: un tasto lo fa partire
-  if (end.lastChild.textContent !== say) end.lastChild.textContent = say;
+  scrivi(end.lastChild, say);
   const ready = phase === 'ready' && !it.up;
   $('knob').style.transform = `rotate(${Math.min(60, it.sec / 60) * 6}deg)`;
   $('stage').classList.toggle('ready', phase === 'ready'); $('stage').classList.toggle('set', ready); $('stage').classList.toggle('still', stop);
@@ -1130,6 +1130,13 @@ function congHTML(c, i) {
   </div>`;
 }
 let congList = [];
+/* Lingua: i nomi restano scritti nella loro lingua, così ognuno trova la sua. */
+function langGroup() {
+  return `<section class="group sec rise" style="--i:3"><div class="group-head set-lang">${ui('globe')}<span>Lingua</span></div>
+    <p class="set-note">La lingua di SplitTime su questo computer, sul podio e sul telecomando.</p>
+    <div class="langs" role="radiogroup" aria-label="Lingua">${Object.entries(LINGUE).map(([k, n]) => `<button type="button" class="lang" role="radio" data-lang="${k}" aria-checked="${k === LINGUA}" lang="${k}"><span data-tal-quale>${n}</span>${ui('check')}</button>`).join('')}</div>
+  </section>`;
+}
 function congGroup() {
   const head = `<div class="group-head set-cong">${ui('steps')}<span>Congregazioni</span></div>`;
   if (!congList.length) return `<section class="group sec rise" style="--i:2">${head}
@@ -1148,7 +1155,7 @@ function drawSettings() {
   const body = prep.querySelector('.set-body');
   if (!body) return;
   const scroll = body.scrollTop;
-  body.innerHTML = `<div class="sheet">${screenGroup(screenSet())}${congGroup()}</div>`;
+  body.innerHTML = `<div class="sheet">${screenGroup(screenSet())}${congGroup()}${langGroup()}</div>`;
   if (scroll) body.scrollTop = scroll;      // toccarlo quando è in cima fa lampeggiare la barra
 }
 function showSettings() {
@@ -1174,6 +1181,13 @@ prep.addEventListener('click', e => {
   if (!prep.classList.contains('settings')) return;
   const f = e.target.closest('[data-form]'), o = e.target.closest('[data-open]');
   if (f) { const c = screenSet(); c.forma = f.dataset.form; saveScreen(c); drawSettings(); return; }
+  const l = e.target.closest('[data-lang]');
+  if (l) {
+    if (l.dataset.lang === LINGUA) return;
+    settings.lingua = l.dataset.lang;
+    fetch('/api/settings', { method: 'POST', body: JSON.stringify(settings) }).finally(() => location.reload());      // telefono e tablet seguono da soli
+    return;
+  }
   const k = e.target.closest('[data-count]');
   if (k) {
     const c = screenSet(), n = +k.dataset.count;
@@ -1250,7 +1264,7 @@ const newsHTML = () => `<ul class="news">${release.novita.map((t, i) => `<li sty
 /* Dopo un aggiornamento, una volta sola: cosa è cambiato. Mai a metà di qualcosa: solo appena aperto, dalla pagina iniziale. */
 async function showNews() {
   if (!release.versione || settings.visto === release.versione || showNews.busy) return;
-  const fresh = !Object.keys(settings).length;      // appena installato: niente da raccontare
+  const fresh = firstRun;      // appena installato: niente da raccontare
   if (fresh || !(release.novita || []).length) { settings.visto = release.versione; saveSettings(); return; }
   if (screen !== 'home' || document.querySelector('dialog') || !prep.hidden || performance.now() > 180000) return;
   showNews.busy = true;
@@ -1325,10 +1339,10 @@ function markScreens(box, list) {
     const b = box.querySelector(`[data-screen-id="${CSS.escape(x.id)}"]`), text = monText(x);
     b.classList.toggle('on', x.aperto);
     if (!x.principale) b.setAttribute('aria-pressed', x.aperto);
-    if (b.lastElementChild.textContent !== text) b.lastElementChild.textContent = text;
+    scrivi(b.lastElementChild, text);
   }
   const say = box.querySelector('.say'), text = list.some(x => x.aperto) ? 'Resta impostato: la prossima volta il timer ci torna da solo.' : CHOOSE;
-  if (!say.textContent || say.auto) { say.auto = true; if (say.textContent !== text) say.textContent = text; }
+  if (!say.textContent || say.auto) { say.auto = true; scrivi(say, text); }
 }
 
 /* Disegni dei collegamenti: il computer a sinistra, a destra il dispositivo con dentro il tempo vero. */
@@ -1526,6 +1540,9 @@ Sync.listeners.push(st => {
   $('splashIcon').innerHTML = logo('open');
   setTimeout(() => reveal(), 2500);      // anche se il motore non risponde
   try { settings = await (await fetch('/api/settings')).json() || {}; } catch (e) {}
+  firstRun = !Object.keys(settings).length;
+  if (!settings.lingua) { settings.lingua = linguaDi(navigator.languages); saveSettings(); }      // la prima volta: quella di Windows
+  avviaLingua(settings.lingua);
   try { ({ urls, qr: qrTablet, schermo: canArrange } = await (await fetch('/api/info')).json()); } catch (e) {}
   render();
   Sync.connect();

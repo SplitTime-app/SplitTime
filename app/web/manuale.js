@@ -52,7 +52,7 @@ const ManualPanel = {
     this.state = st;
     const it = st.meeting.items[0], runs = st.run.phase === 'item', sec = runs && it.next || it.sec, m = editDur(sec), man = host.firstElementChild;
     const name = man.querySelector('.man-name'), label = runs ? 'Prossima durata' : 'Altra durata';
-    if (name.textContent !== label) name.textContent = label;
+    scrivi(name, label);
     man.classList.toggle('up', !!it.up); this.seg.classList.toggle('up', !!it.up);
     this.seg.querySelectorAll('[data-up]').forEach(b => { const on = !!b.dataset.up === !!it.up; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     man.querySelectorAll('[data-set]').forEach(b => { const on = (runs ? !!it.next : st.run.phase !== 'stop') && Number(b.dataset.set) * 60 === sec;      // mentre corre o in pausa si sceglie il prossimo

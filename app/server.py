@@ -73,6 +73,18 @@ def save_json(path, data):
 lock = threading.Lock()
 state = load_json(STATE_FILE, {"meeting": None, "run": None, "rev": 0})
 settings = load_json(SETTINGS_FILE, {})
+
+
+def say(**t):
+    """Avviso nella lingua scelta; la prima volta in quella di Windows, se SplitTime la conosce, altrimenti in italiano."""
+    lang = settings.get("lingua")
+    if not lang:
+        try:
+            import locale
+            lang = (locale.getdefaultlocale()[0] or "it")[:2].lower()
+        except Exception:
+            lang = "it"
+    return t.get(lang, t["it"])
 subscribers = set()
 ipads = set()      # viste iPad collegate in questo momento
 consoles = set()   # console aperte su questo computer
@@ -260,7 +272,7 @@ def local_hostname():
 
 def web_version():
     """Cambia quando si aggiornano le pagine: l'iPad se ne accorge e si ricarica."""
-    return str(max(os.stat(os.path.join(WEB_DIR, f)).st_mtime_ns for f in os.listdir(WEB_DIR)))
+    return str(max(os.stat(os.path.join(d, f)).st_mtime_ns for d, _, names in os.walk(WEB_DIR) for f in names))      # anche le lingue
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -360,7 +372,7 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path == "/api/ipad":
             with lock:
-                return self.send_json({"collegati": len(ipads), "schermi": len(screens), "telefoni": len(set(online.values())), "versione": web_version(), "visita": visit})
+                return self.send_json({"collegati": len(ipads), "schermi": len(screens), "telefoni": len(set(online.values())), "versione": web_version(), "visita": visit, "lingua": settings.get("lingua") or ""})
         if path == "/api/versione":
             return self.send_json(Life.updates.info() if Life.updates else {})
         if path == "/api/schermi":
@@ -757,12 +769,14 @@ def main():
         not_a_start()
         journal("aperto in un altro account")
         if WINDOWS_APP:
-            windows.message("SplitTime è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.")
+            windows.message(say(it="SplitTime è già aperto in un altro account di questo computer.\n\nChiudilo lì, poi riprova.",
+                                en="SplitTime is already open in another account on this computer.\n\nClose it there, then try again."))
         return
     except OSError:
         if WINDOWS_APP:
             journal("porta occupata")
-            return windows.message(f"Un altro programma sta usando la porta {PORT}, quindi SplitTime non può partire.\n\nChiudi l'altro programma o riavvia il computer, poi riprova.", error=True)
+            return windows.message(say(it=f"Un altro programma sta usando la porta {PORT}, quindi SplitTime non può partire.\n\nChiudi l'altro programma o riavvia il computer, poi riprova.",
+                                       en=f"Another program is using port {PORT}, so SplitTime can't start.\n\nClose the other program or restart the computer, then try again."), error=True)
         print(f"La porta {PORT} è già in uso: forse il timer è già aperto.")
         Life.show()
         return
