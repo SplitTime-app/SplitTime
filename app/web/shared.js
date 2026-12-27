@@ -335,10 +335,14 @@ const Live = {
       if (!next) return { icon: 'end', label: 'Concludi' };
       return this.skips(st, now) || next.kind === 'song' ? { icon: 'skip', label: 'Parte successiva' } : { icon: 'play', label: `Avvia ${next.title}` };
     }
-    if (r.phase === 'item') return { icon: 'stop', label: 'Termina' };
+    // il tasto dice cosa succede dopo: «Termina» da solo sembrava la fine dell'adunanza
+    if (r.phase === 'item') return it.counsel ? { icon: 'stop', label: 'Passa ai consigli' } : { icon: 'stop', label: 'Fine parte' };
     if (waitingCounsel(r)) return { icon: 'play', label: 'Avvia consigli' };
-    return { icon: 'stop', label: 'Termina consigli' };
+    return { icon: 'stop', label: 'Fine consigli' };
   },
+  /* Mentre il tempo corre, «Successiva» farebbe come il tasto grande, ma saltando i consigli: si nasconde.
+     Torna quando la parte è ferma, per saltarne una che non si fa. */
+  running: st => !isManual(st) && !!st.run && (st.run.phase === 'item' || (st.run.phase === 'counsel' && st.run.startedAt != null)),
 };
 
 /* ---------- timer manuale ----------

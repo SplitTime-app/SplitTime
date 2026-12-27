@@ -498,7 +498,7 @@ function moreHTML(it, i, at) {
 function subText(it, i, p) {
   if (it.done || it.kind === 'song') return '';
   if (it.flex && p && p.flex && p.flex < it.sec) return isRunning(i) ? `<b>invece di ${fmtMin(it.sec)}</b>` : `<b>accorciato a ${fmtMin(p.flex)}</b>`;
-  return it.counsel ? 'con consigli' : '';
+  return '';      // i consigli hanno la loro riga, sotto
 }
 function fieldValue(n) {
   const f = n.dataset.f, i = Number(f.replace(/\D/g, '')), it = S.meeting.items[i];
@@ -598,7 +598,7 @@ function renderLive() {
   };
   if (!solo) { side('prev', prevIndex()); side('next', nextIndex()); }
   const go = $('go'), was = go.textContent && go.offsetWidth, wasIcon = go.dataset.icon;
-  $('bar').classList.toggle('singing', !!mi && mi.icon === 'skip');      // la parte dopo è già nel tasto al centro
+  $('bar').classList.toggle('singing', !!mi && mi.icon === 'skip' || Live.running(S));      // la parte dopo è già nel tasto al centro; mentre corre c'è solo il tasto grande
   go.dataset.icon = mi ? mi.icon : 'end';
   $('go').dataset.act = mi ? 'main' : 'home';
   $('go').classList.toggle('stop', !!mi && mi.icon === 'stop'); $('go').classList.toggle('pause', !!mi && mi.icon === 'pause');
@@ -611,13 +611,15 @@ function renderLive() {
   if (openRow != null && !items[openRow]) openRow = null;
   const startRow = S.meeting.startAt && !S.meeting.begun ? `<label class="item">${tile({ icon: 'timer' })}<span class="name">Inizio</span><input class="field time" type="time" data-f="start" aria-label="Orario di inizio"></label>` : '';
   fillList(startRow + items.map((it, i) => {
-    const cur = i === at, song = it.kind === 'song', name = song ? it.label || 'Cantico' : itemName(it), past = it.done && it.used != null;
+    const inCounsel = r.phase === 'counsel' && r.index === i, cur = i === at && !inCounsel, song = it.kind === 'song', name = song ? it.label || 'Cantico' : itemName(it), past = it.done && it.used != null;
     const right = song ? `<span class="mins"><input class="field" data-song data-f="no${i}" placeholder="n." inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Numero: ${esc(name)}"></span>`
       : past ? `<span class="dur ${it.used > it.limit ? 'over' : ''}">${fmtDur(it.used)} su ${fmtDur(it.limit)}</span>`
       : `<label class="mins"><input class="field" data-min data-f="min${i}" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Minuti: ${esc(name)} (anche con i secondi, come 8:30)"><span class="unit">min</span></label>`;
     const more = openRow === i ? moreHTML(it, i, at) : '';
     return `<div class="part ${more ? 'open' : ''}"><div class="item ${cur ? 'cur' : it.done || i < at ? 'done' : ''}" ${cur ? 'aria-current="step"' : ''}>
-      <button class="open-row" data-act="edit" data-i="${i}" aria-expanded="${!!more}">${tile(it)}<span class="name">${esc(name)}${song ? '' : `<small data-sub-of="${i}"></small>`}</span></button>${right}</div>${more ? `<div class="more">${more}</div>` : ''}</div>`;
+      <button class="open-row" data-act="edit" data-i="${i}" aria-expanded="${!!more}">${tile(it)}<span class="name">${esc(name)}${song ? '' : `<small data-sub-of="${i}"></small>`}</span></button>${right}</div>${more ? `<div class="more">${more}</div>` : ''}</div>`
+      // i consigli sono una tappa: si vedono nel programma e «Successiva» non li salta
+      + (it.counsel && !song ? `<div class="part step-counsel"><div class="item ${inCounsel && !early ? 'cur' : (r.index > i || done) ? 'done' : ''}" ${inCounsel && !early ? 'aria-current="step"' : ''}><span class="open-row">${tile(it, 'mini')}<span class="name">Consigli</span></span><span class="dur">1 min</span></div></div>` : '');
   }).join(''));
   const key = r.phase + r.index + waitingCounsel(r) + early, before = renderLive.key;
   let song = null;
@@ -860,7 +862,7 @@ document.addEventListener('click', async e => {
     case 'main': mainAction(); break;
     case 'finish': if (Live.free(S, Sync.now())) { Manual[Manual.waiting(S) ? 'startNext' : 'finish'](S, Sync.now()); push(); render(); } break;
     case 'prev': goTo(prevIndex()); break;
-    case 'next': goTo(nextIndex()); break;
+    case 'next': if (!Live.running(S)) goTo(nextIndex()); break;
     case 'edit': toggleRow(Number(b.dataset.i)); break;
     case 'part': openRow = null; goTo(Number(b.dataset.i), v === 'go'); break;
   }

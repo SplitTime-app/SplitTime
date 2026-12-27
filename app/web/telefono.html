@@ -135,6 +135,7 @@
   .bar { width: 100%; max-width: 560px; align-self: center; }
   @media (min-width: 600px) { .ask { align-items: center; justify-content: center; } .ask > div { max-width: 420px; } }
   @container dial (max-height: 190px) { .ring { --d: min(250cqh, 90cqw); height: auto; } .ring > svg { display: none; } .info { position: static; translate: none; text-align: center; margin-top: 2px; } .song-tag { display: none; } }
+  .item.step { min-height: 40px; padding-left: 30px; } .item.step .tile { width: 24px; height: 24px; border-radius: 7px; } .item.step .name { font-size: 15px; font-weight: 500; color: var(--muted); } .item.step.cur .name { color: var(--text); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -233,7 +234,7 @@ function render() {
   if ($('go').classList.contains('skip') && mi.icon === 'play') render.changed = Date.now();      // chi stava premendo non deve avviare per sbaglio
   if ($('go').classList.contains('skip') && mi.icon === 'play' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('go').animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .5 }, { transform: 'none' }], { duration: 700, delay: 250, easing: 'ease-in-out' });
-  $('go').classList.toggle('skip', skip); $('next').classList.toggle('gone', skip);
+  $('go').classList.toggle('skip', skip); $('next').classList.toggle('gone', skip || Live.running(S));
   renderSheet(p, now);
 }
 
@@ -278,11 +279,12 @@ function renderSheet(p, now) {
   if (!sheet.open && !wide.matches && !$('sheet').classList.contains('drag')) return;
   const at = done ? -1 : shownIndex(S, now);
   set($('body'), items.map((it, i) => {
-    const cur = i === at;
+    const inCounsel = r.phase === 'counsel' && r.index === i, cur = i === at && !inCounsel;
     let d = dur(it), cls = it.flex && p && p.flex && p.flex < it.sec ? 'short' : '';
     if (cur && r.phase === 'item') { d = mins(it, Math.round((it.sec + (r.extra || 0)) / 30) * 30); cls = ''; }
     else if (it.used != null && it.done) { d = `${fmtDur(it.used)} su ${fmtDur(it.limit)}`; cls = it.used > it.limit ? 'over' : ''; }
-    return `<button class="item ${cur ? 'cur' : it.done || i < at ? 'done' : ''}" data-i="${i}" ${cur ? 'aria-current="step"' : ''}>${tile(it)}<span class="name">${esc(itemName(it))}${it.counsel && !it.done && it.kind !== 'song' ? '<small>con consigli</small>' : ''}</span><span class="dur ${cls}">${d}</span>${ICONS.next}</button>`;
+    return `<button class="item ${cur ? 'cur' : it.done || i < at ? 'done' : ''}" data-i="${i}" ${cur ? 'aria-current="step"' : ''}>${tile(it)}<span class="name">${esc(itemName(it))}</span><span class="dur ${cls}">${d}</span>${ICONS.next}</button>`
+      + (it.counsel && it.kind !== 'song' ? `<div class="item step ${inCounsel ? 'cur' : r.index > i || done ? 'done' : ''}">${tile(it)}<span class="name">Consigli</span><span class="dur">1 min</span></div>` : '');
   }).join('') + (done ? '' : `<button class="big red" data-do="end">Chiudi adunanza</button>`));
   if (wide.matches && renderSheet.i !== at) { const c = $('body').querySelector('.cur'); if (c) { renderSheet.i = at; c.scrollIntoView({ block: 'nearest' }); } }
 }
@@ -411,7 +413,7 @@ const first = real => {
 };
 $('whenNo').onclick = () => { $('when').hidden = true; };
 $('prev').onclick = () => command(now => (isManual(S) ? Manual[Manual.waiting(S) ? 'startNext' : 'finish'](S, now) : Live.goTo(S, Live.prev(S), now)));
-$('next').onclick = () => command(now => Live.goTo(S, Live.next(S), now));
+$('next').onclick = () => { if (!Live.running(S)) command(now => Live.goTo(S, Live.next(S), now)); };
 $('endNo').onclick = () => { $('sure').hidden = true; };
 $('endYes').onclick = () => { $('sure').hidden = true; command(now => Live.end(S, now)); };
 

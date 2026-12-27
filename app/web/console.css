@@ -615,3 +615,8 @@ dialog.quiet :focus-visible { outline: none; }
 .cong-empty:hover { background: var(--fill-2); transform: translateY(-1px); } .cong-empty:active { transform: scale(.98); }
 .cong-empty .tile { width: 44px; height: 44px; } .cong-empty .txt { display: grid; gap: 3px; } .cong-empty b { font-size: 17px; } .cong-empty small { color: var(--muted); font-size: 14px; line-height: 1.35; }
 .cong-empty .plus { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; } .cong-empty .plus svg { width: 18px; height: 18px; }
+/* I consigli: una tappa piccola sotto la loro parte */
+.step-counsel .item { min-height: 40px; padding-top: 0; padding-bottom: 0; } .step-counsel .open-row { padding-left: 14px; cursor: default; }
+.step-counsel .tile.mini { width: 26px; height: 26px; border-radius: 8px; } .step-counsel .name { font-size: 15px; font-weight: 500; color: var(--muted); }
+.step-counsel .cur .name { color: var(--text); font-weight: 600; } .step-counsel .dur { color: var(--muted); font-size: 14px; padding-right: 14px; }
+.step-counsel:hover { background: none; }
