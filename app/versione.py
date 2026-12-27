@@ -1,4 +1,4 @@
-VERSIONE = "1.2.0"
+VERSIONE = "1.2.1"
 
 # Cosa è cambiato in questa versione: si vede una volta, la prima apertura dopo l'aggiornamento.
 # Frasi brevi, per chi usa il programma, non per chi lo scrive.
